@@ -54,7 +54,8 @@ public final class BookTutorial {
         return switch (entryId) {
             case "guide_ingredients" -> List.of(
                     new Row(LABEL_FIND, List.of(it(ModItems.BARLEY_SEEDS), it(ModItems.BARLEY),
-                            it(ModItems.HOP_RHIZOME), it(ModItems.HOPS))));
+                            it(ModItems.HOP_RHIZOME), it(ModItems.HOPS),
+                            it(ModItems.ORANGE), it(ModItems.ORANGE_SAPLING))));
             case "guide_malting" -> List.of(
                     new Row(LABEL_CRAFT, List.of(it(Items.OAK_PLANKS, "×7"), it(Items.CAULDRON), it(Items.FURNACE))),
                     new Row(LABEL_PUT, List.of(it(ModItems.BARLEY, "1–8"), it(Items.WATER_BUCKET), it(Items.COAL),

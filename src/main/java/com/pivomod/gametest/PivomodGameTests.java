@@ -31,6 +31,7 @@ import com.pivomod.registry.ModComponents;
 import com.pivomod.registry.ModItems;
 import com.pivomod.temp.TemperatureSystem;
 import com.pivomod.tutorial.TutorialEvents;
+import com.pivomod.tutorial.TutorialState;
 import com.pivomod.tutorial.TutorialSteps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
@@ -782,6 +783,68 @@ public class PivomodGameTests implements net.fabricmc.fabric.api.gametest.v1.Fab
     }
 
     @GameTest(template = "pivomod:empty5")
+    public void starterBookGivenOnFirstAppearance(GameTestHelper helper) {
+        // Joining the level fires the same login hook as a real player's first appearance.
+        var player = helper.makeMockServerPlayerInLevel();
+        TutorialState state = player.getAttachedOrCreate(com.pivomod.registry.ModAttachments.TUTORIAL);
+        helper.assertTrue(state.bookGiven, "first appearance must mark the starter book as given");
+        int books = 0;
+        for (ItemStack stack : player.getInventory().items) {
+            if (stack.is(ModItems.BREWERS_BOOK)) books += stack.getCount();
+        }
+        helper.assertTrue(books == 1, "exactly one starter book in inventory after first appearance, got " + books);
+        helper.assertTrue(!TutorialEvents.grantStarterBook(player, state), "second login must not give a duplicate");
+        helper.assertTrue(books(player) == 1, "no duplicate starter book after a repeated login");
+
+        // A legacy state without the flag but with a book already in inventory must not add a second one.
+        TutorialState legacyState = new TutorialState();
+        helper.assertTrue(!TutorialEvents.grantStarterBook(player, legacyState), "existing owner gets no duplicate");
+        helper.assertTrue(legacyState.bookGiven, "existing owner is marked as having the book");
+        helper.assertTrue(books(player) == 1, "existing owner keeps exactly one book");
+
+        var json = TutorialState.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE,
+                new TutorialState(1, 2, false, true)).result().orElseThrow();
+        TutorialState restored = TutorialState.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, json)
+                .result().orElseThrow();
+        helper.assertTrue(restored.bookGiven && restored.done == 1 && restored.flags == 2, "bookGiven persists in the attachment codec");
+        player.discard();
+        helper.succeed();
+    }
+
+    private static int books(net.minecraft.server.level.ServerPlayer player) {
+        int books = 0;
+        for (ItemStack stack : player.getInventory().items) {
+            if (stack.is(ModItems.BREWERS_BOOK)) books += stack.getCount();
+        }
+        if (player.getOffhandItem().is(ModItems.BREWERS_BOOK)) books += player.getOffhandItem().getCount();
+        return books;
+    }
+
+    @GameTest(template = "pivomod:empty5")
+    public void orangeTreeGrowsFromSapling(GameTestHelper helper) {
+        BlockPos base = helper.absolutePos(POS);
+        helper.getLevel().setBlockAndUpdate(base.below(), Blocks.DIRT.defaultBlockState());
+        helper.getLevel().setBlockAndUpdate(base, ModBlocks.ORANGE_SAPLING.defaultBlockState());
+        BlockState sapling = helper.getLevel().getBlockState(base);
+        ((com.pivomod.block.OrangeSaplingBlock) sapling.getBlock()).performBonemeal(
+                helper.getLevel(), net.minecraft.util.RandomSource.create(42), base, sapling);
+        helper.assertTrue(helper.getLevel().getBlockState(base).is(ModBlocks.ORANGE_LOG),
+                "orange sapling must grow into an orange log trunk");
+        boolean leaves = false;
+        for (int dy = 0; dy <= 6 && !leaves; dy++) {
+            for (int dx = -2; dx <= 2 && !leaves; dx++) {
+                for (int dz = -2; dz <= 2 && !leaves; dz++) {
+                    if (helper.getLevel().getBlockState(base.offset(dx, dy, dz)).is(ModBlocks.ORANGE_LEAVES)) {
+                        leaves = true;
+                    }
+                }
+            }
+        }
+        helper.assertTrue(leaves, "orange tree must have a leaf canopy");
+        helper.succeed();
+    }
+
+    @GameTest(template = "pivomod:empty5")
     public void craftingRecipesLoaded(GameTestHelper helper) {
         var recipes = helper.getLevel().getRecipeManager();
         for (String id : List.of("ale_yeast", "bottling_table", "brewers_book", "coriander", "empty_bottle",
@@ -795,12 +858,15 @@ public class PivomodGameTests implements net.fabricmc.fabric.api.gametest.v1.Fab
     @GameTest(template = "pivomod:empty5")
     public void wildPlantsGrowInTheirBiomes(GameTestHelper helper) {
         var access = helper.getLevel().registryAccess();
-        for (String id : List.of("wild_barley", "wild_hops")) {
+        for (String id : List.of("wild_barley", "wild_hops", "orange_tree")) {
             var key = ResourceKey.create(Registries.PLACED_FEATURE, Pivomod.id(id));
             var feature = access.registryOrThrow(Registries.PLACED_FEATURE).getHolderOrThrow(key);
             helper.assertTrue(feature.value().placement().stream().anyMatch(HeightmapPlacement.class::isInstance),
                     "Missing surface placement for " + id);
         }
+        helper.assertTrue(biomeHasFeature(access, Biomes.PLAINS, "orange_tree"), "Orange trees should grow on plains");
+        helper.assertTrue(biomeHasFeature(access, Biomes.FOREST, "orange_tree"), "Orange trees should grow in forests");
+        helper.assertTrue(biomeHasFeature(access, Biomes.SAVANNA, "orange_tree"), "Orange trees should grow on savanna");
         helper.assertTrue(biomeHasFeature(access, Biomes.PLAINS, "wild_barley"), "Wild barley should grow on plains");
         helper.assertTrue(biomeHasFeature(access, Biomes.SAVANNA, "wild_barley"), "Wild barley should grow on savanna");
         helper.assertTrue(!biomeHasFeature(access, Biomes.MEADOW, "wild_barley"), "Wild barley should not grow on meadows");

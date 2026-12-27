@@ -5,6 +5,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import com.pivomod.block.BarleyCropBlock;
 import com.pivomod.block.HopCropBlock;
+import com.pivomod.block.OrangeSaplingBlock;
 import com.pivomod.block.WildPlantBlock;
 import com.pivomod.machine.bottling.BottlingTableBlock;
 import com.pivomod.machine.fermenter.FermenterBlock;
@@ -12,6 +13,9 @@ import com.pivomod.machine.kettle.KettleBlock;
 import com.pivomod.machine.malthouse.MalthouseBlock;
 import com.pivomod.machine.mash.MashTunBlock;
 import com.pivomod.machine.mill.MillBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
@@ -55,6 +59,16 @@ public final class ModBlocks {
 
     public static final WildPlantBlock WILD_BARLEY = Registry.register(BuiltInRegistries.BLOCK, Pivomod.id("wild_barley"),
             new WildPlantBlock(BlockBehaviour.Properties.of().mapColor(MapColor.PLANT).noCollission().instabreak().sound(SoundType.GRASS).offsetType(BlockBehaviour.OffsetType.XZ).pushReaction(PushReaction.DESTROY)));
+
+    // Orange tree: naturally generated in temperate biomes, grows from saplings
+    public static final RotatedPillarBlock ORANGE_LOG = Registry.register(BuiltInRegistries.BLOCK, Pivomod.id("orange_log"),
+            new RotatedPillarBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LOG)));
+
+    public static final LeavesBlock ORANGE_LEAVES = Registry.register(BuiltInRegistries.BLOCK, Pivomod.id("orange_leaves"),
+            new LeavesBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_LEAVES)));
+
+    public static final OrangeSaplingBlock ORANGE_SAPLING = Registry.register(BuiltInRegistries.BLOCK, Pivomod.id("orange_sapling"),
+            new OrangeSaplingBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_SAPLING)));
 
     private ModBlocks() {
     }

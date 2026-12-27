@@ -31,6 +31,10 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.HOP_RHIZOME);
                 output.accept(ModItems.BARLEY);
                 output.accept(ModItems.BARLEY_SEEDS);
+                output.accept(ModItems.ORANGE);
+                output.accept(ModItems.ORANGE_SAPLING);
+                output.accept(ModItems.ORANGE_LOG);
+                output.accept(ModItems.ORANGE_LEAVES);
                 output.accept(ModItems.MALT);
                 output.accept(ModItems.CRUSHED_MALT);
                 output.accept(ModItems.SPENT_GRAIN);

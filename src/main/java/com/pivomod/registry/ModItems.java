@@ -11,6 +11,7 @@ import com.pivomod.item.MashPaddleItem;
 import com.pivomod.item.NextStepItem;
 import com.pivomod.item.SpiceItem;
 import com.pivomod.item.ThermometerItem;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemNameBlockItem;
@@ -27,6 +28,9 @@ public final class ModItems {
     public static final BlockItem KETTLE = Registry.register(BuiltInRegistries.ITEM, Pivomod.id("kettle"), new BlockItem(ModBlocks.KETTLE, new Item.Properties()));
     public static final BlockItem FERMENTER = Registry.register(BuiltInRegistries.ITEM, Pivomod.id("fermenter"), new BlockItem(ModBlocks.FERMENTER, new Item.Properties()));
     public static final BlockItem BOTTLING_TABLE = Registry.register(BuiltInRegistries.ITEM, Pivomod.id("bottling_table"), new BlockItem(ModBlocks.BOTTLING_TABLE, new Item.Properties()));
+    public static final BlockItem ORANGE_LOG = Registry.register(BuiltInRegistries.ITEM, Pivomod.id("orange_log"), new BlockItem(ModBlocks.ORANGE_LOG, new Item.Properties()));
+    public static final BlockItem ORANGE_LEAVES = Registry.register(BuiltInRegistries.ITEM, Pivomod.id("orange_leaves"), new BlockItem(ModBlocks.ORANGE_LEAVES, new Item.Properties()));
+    public static final BlockItem ORANGE_SAPLING = Registry.register(BuiltInRegistries.ITEM, Pivomod.id("orange_sapling"), new BlockItem(ModBlocks.ORANGE_SAPLING, new Item.Properties()));
 
     // Raw materials and seeds
     public static final Item HOPS = Registry.register(BuiltInRegistries.ITEM, Pivomod.id("hops"), new Item(new Item.Properties()));
@@ -44,6 +48,11 @@ public final class ModItems {
             new NextStepItem(new Item.Properties(), "tooltip.pivomod.next.spent_grain"));
     public static final Item ALE_YEAST = Registry.register(BuiltInRegistries.ITEM, Pivomod.id("ale_yeast"),
             new NextStepItem(new Item.Properties(), "tooltip.pivomod.next.ale_yeast"));
+
+    // Orange fruit from orange trees; used to craft orange peel for the kettle
+    public static final Item ORANGE = Registry.register(BuiltInRegistries.ITEM, Pivomod.id("orange"),
+            new NextStepItem(new Item.Properties().food(new FoodProperties.Builder().nutrition(4).saturationModifier(0.3F).build()),
+                    "tooltip.pivomod.next.orange"));
 
     // Brewing spices: one pinch in the kettle changes the colour and name of the beer
     public static final Item CORIANDER = Registry.register(BuiltInRegistries.ITEM, BeerSpices.CORIANDER_ID,

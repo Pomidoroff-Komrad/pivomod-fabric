@@ -14,18 +14,22 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
  *       They may arrive before their step is active.</li>
  *   <li>{@code replaying} - true after the completed quest was restarted from the book: only
  *       fresh events of this run count, old stock and already placed machines are ignored.</li>
+ *   <li>{@code bookGiven} - true once the starter brewer's book was handed out on the player's
+ *       first appearance in a world, so it is never duplicated on later logins.</li>
  * </ul>
  */
 public class TutorialState {
     public static final Codec<TutorialState> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.INT.optionalFieldOf("done", 0).forGetter(state -> state.done),
             Codec.INT.optionalFieldOf("flags", 0).forGetter(state -> state.flags),
-            Codec.BOOL.optionalFieldOf("replaying", false).forGetter(state -> state.replaying)
+            Codec.BOOL.optionalFieldOf("replaying", false).forGetter(state -> state.replaying),
+            Codec.BOOL.optionalFieldOf("book_given", false).forGetter(state -> state.bookGiven)
     ).apply(instance, TutorialState::new));
 
     public int done;
     public int flags;
     public boolean replaying;
+    public boolean bookGiven;
     /** Previous-tick counts of the tracked products while replaying; not persisted. */
     public transient int[] prevCounts;
 
@@ -33,12 +37,17 @@ public class TutorialState {
     }
 
     public TutorialState(int done, int flags) {
-        this(done, flags, false);
+        this(done, flags, false, false);
     }
 
     public TutorialState(int done, int flags, boolean replaying) {
+        this(done, flags, replaying, false);
+    }
+
+    public TutorialState(int done, int flags, boolean replaying, boolean bookGiven) {
         this.done = done;
         this.flags = flags;
         this.replaying = replaying;
+        this.bookGiven = bookGiven;
     }
 }

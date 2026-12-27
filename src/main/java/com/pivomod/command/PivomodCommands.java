@@ -15,10 +15,10 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 import java.util.Locale;
 
 /**
- * Mod commands: {@code /pivomod locate barley|hops|crop} reports the nearest wild barley,
- * wild hops or barley crop in the loaded chunks around the player (useful when hunting for
- * plants to complete the tutorial or a replay). Vanilla {@code /locate} only knows structures
- * and biomes, so this fills the gap for mod blocks.
+ * Mod commands: {@code /pivomod locate barley|hops|crop|orange} reports the nearest wild
+ * barley, wild hops, barley crop or orange tree leaves in the loaded chunks around the player
+ * (useful when hunting for plants to complete the tutorial or a replay). Vanilla
+ * {@code /locate} only knows structures and biomes, so this fills the gap for mod blocks.
  */
 public final class PivomodCommands {
     /** Chunk radius around the player: 24 chunks = 384 blocks. */
@@ -36,6 +36,7 @@ public final class PivomodCommands {
                                     builder.suggest("barley");
                                     builder.suggest("hops");
                                     builder.suggest("crop");
+                                    builder.suggest("orange");
                                     return builder.buildFuture();
                                 })
                                 .executes(PivomodCommands::locate))));
@@ -57,6 +58,10 @@ public final class PivomodCommands {
             case "crop", "barley_crop" -> {
                 key = "crop";
                 target = ModBlocks.BARLEY_CROP;
+            }
+            case "orange", "orange_tree", "orange_leaves" -> {
+                key = "orange";
+                target = ModBlocks.ORANGE_LEAVES;
             }
             default -> {
                 context.getSource().sendFailure(Component.translatable("command.pivomod.locate.unknown", raw));

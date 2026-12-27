@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:block",
+  "random_sequence": "pivomod:blocks/orange_sapling",
+  "pools": [
+    {
+      "rolls": 1.0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "pivomod:orange_sapling"
+        }
+      ]
+    }
+  ]
+}

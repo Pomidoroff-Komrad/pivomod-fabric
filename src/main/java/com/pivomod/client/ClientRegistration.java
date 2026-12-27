@@ -47,7 +47,9 @@ public final class ClientRegistration implements ClientModInitializer {
         });
         BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.cutout(), ModBlocks.WILD_BARLEY, ModBlocks.WILD_HOPS,
                 ModBlocks.BARLEY_CROP, ModBlocks.HOP_CROP, ModBlocks.FERMENTER, ModBlocks.KETTLE,
-                ModBlocks.MALTHOUSE, ModBlocks.MILL, ModBlocks.BOTTLING_TABLE, ModBlocks.MASH_TUN);
+                ModBlocks.MALTHOUSE, ModBlocks.MILL, ModBlocks.BOTTLING_TABLE, ModBlocks.MASH_TUN,
+                ModBlocks.ORANGE_SAPLING);
+        BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.cutoutMipped(), ModBlocks.ORANGE_LEAVES);
         MenuScreens.register(ModMenus.MALTHOUSE, MalthouseScreen::new);
         MenuScreens.register(ModMenus.MILL, MillScreen::new);
         MenuScreens.register(ModMenus.MASH_TUN, MashTunScreen::new);
