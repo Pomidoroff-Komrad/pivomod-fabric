@@ -9,6 +9,7 @@ import com.pivomod.item.BeerGlassItem;
 import com.pivomod.item.BrewersBookItem;
 import com.pivomod.item.MashPaddleItem;
 import com.pivomod.item.NextStepItem;
+import com.pivomod.item.OrangeJuiceItem;
 import com.pivomod.item.SpiceItem;
 import com.pivomod.item.ThermometerItem;
 import net.minecraft.world.food.FoodProperties;
@@ -65,6 +66,10 @@ public final class ModItems {
     // Containers
     public static final Item EMPTY_BOTTLE = Registry.register(BuiltInRegistries.ITEM, Pivomod.id("empty_bottle"), new Item(new Item.Properties()));
     public static final Item EMPTY_GLASS = Registry.register(BuiltInRegistries.ITEM, Pivomod.id("empty_glass"), new Item(new Item.Properties()));
+    public static final OrangeJuiceItem ORANGE_JUICE = Registry.register(BuiltInRegistries.ITEM, Pivomod.id("orange_juice"),
+            new OrangeJuiceItem(new Item.Properties().stacksTo(16)
+                    .craftRemainder(ModItems.EMPTY_BOTTLE)
+                    .food(new FoodProperties.Builder().nutrition(5).saturationModifier(0.6F).build())));
 
     // Process intermediates (components are set by the machines)
     public static final Item WORT_BUCKET = Registry.register(BuiltInRegistries.ITEM, Pivomod.id("wort_bucket"),

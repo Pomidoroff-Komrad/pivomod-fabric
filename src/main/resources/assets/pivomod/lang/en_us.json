@@ -293,7 +293,7 @@
   "book.pivomod.guide_boiling.title": "5. Kettle",
   "book.pivomod.guide_boiling.text": "Boiling sterilises the wort and defines the beer. Hops are optional: 1 cone before 80% gives bitterness, the 2nd at 80% gives aroma. A spice (1 pinch) changes the colour and name of the finished beer. Boil 5:00 at 96–100 °C, then chill to 28 °C.",
   "book.pivomod.guide_boiling.p2.title": "How to boil the wort",
-  "book.pivomod.guide_boiling.p2.text": "Craft: 5 iron + bucket + 3 stone.\n1. Place the Kettle and right-click it.\n2. Add wort and fuel; optionally 1–2 hops in Hops and 1 pinch of spice in Spice.\n3. Boil 5:00 at 96–100 °C: 1st cone — bitterness, 2nd at 80% — aroma.\n4. Chill to 28 °C, take the Boiled Wort.\nSpices: coriander lighter, orange peel (2 oranges + sugar) more orange, juniper darker.",
+  "book.pivomod.guide_boiling.p2.text": "Craft: 5 iron + bucket + 3 stone.\n1. Place the Kettle and right-click it.\n2. Add wort and fuel; optionally 1–2 hops in Hops and 1 pinch of spice in Spice.\n3. Boil 5:00 at 96–100 °C: 1st cone — bitterness, 2nd at 80% — aroma.\n4. Chill to 28 °C, take the Boiled Wort.\nSpices: coriander lighter, orange peel (5 oranges + bottle) more orange, juniper darker.",
   "book.pivomod.guide_fermenting.title": "6. Fermenter",
   "book.pivomod.guide_fermenting.text": "For ale put yeast above boiled wort. For lager put it below. Press Start. Ingredients stay in the fermenter until you begin.",
   "book.pivomod.guide_fermenting.p2.title": "How to ferment the beer",
@@ -377,7 +377,7 @@
   "gui.pivomod.kettle.no_spice": "none",
   "jei.pivomod.boiling.line1": "Hops and spices are optional; 2 cones: bitterness and aroma",
   "jei.pivomod.boiling.line2": "5:00 at 96–100 °C, then chill to ≤28 °C",
-  "jei.pivomod.info.spice": "Brew kettle spice: 1 pinch per batch changes the colour, SRM and name of the beer. Coriander is lighter, orange peel (2 oranges + sugar) more orange, juniper darker.",
+  "jei.pivomod.info.spice": "Brew kettle spice: 1 pinch per batch changes the colour, SRM and name of the beer. Coriander is lighter, orange peel (5 oranges + empty bottle → 3 peels and juice) more orange, juniper darker.",
   "item.pivomod.coriander": "Coriander Seeds",
   "item.pivomod.orange_peel": "Orange Peel",
   "item.pivomod.juniper_berries": "Juniper Berries",
@@ -402,6 +402,8 @@
   "block.pivomod.orange_log": "Orange Log",
   "block.pivomod.orange_leaves": "Orange Leaves",
   "block.pivomod.orange_sapling": "Orange Sapling",
-  "tooltip.pivomod.next.orange": "Eat it or make orange peel: 2 oranges + sugar.",
-  "command.pivomod.locate.name.orange": "Orange tree"
+  "tooltip.pivomod.next.orange": "5 oranges + an empty bottle make orange juice and 3 peels.",
+  "command.pivomod.locate.name.orange": "Orange tree",
+  "item.pivomod.orange_juice": "Bottle of Orange Juice",
+  "tooltip.pivomod.orange_juice": "Right-click to drink; the empty bottle returns to your inventory."
 }

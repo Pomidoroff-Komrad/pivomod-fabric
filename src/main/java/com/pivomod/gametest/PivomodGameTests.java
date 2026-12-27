@@ -25,6 +25,7 @@ import com.pivomod.machine.kettle.KettleBlockEntity;
 import com.pivomod.machine.malthouse.MalthouseBlockEntity;
 import com.pivomod.machine.mash.MashTunBlockEntity;
 import com.pivomod.machine.mill.MillBlockEntity;
+import com.pivomod.recipe.OrangeJuiceRecipe;
 import com.pivomod.recipe.PouringRecipe;
 import com.pivomod.registry.ModBlocks;
 import com.pivomod.registry.ModComponents;
@@ -845,13 +846,44 @@ public class PivomodGameTests implements net.fabricmc.fabric.api.gametest.v1.Fab
     }
 
     @GameTest(template = "pivomod:empty5")
+    public void orangeJuiceAndPeelRecipe(GameTestHelper helper) {
+        OrangeJuiceRecipe recipe = new OrangeJuiceRecipe(CraftingBookCategory.MISC);
+        List<ItemStack> items = new ArrayList<>(List.of(ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY,
+                ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY));
+        items.set(0, new ItemStack(ModItems.ORANGE, 2));
+        items.set(1, new ItemStack(ModItems.ORANGE, 3));
+        items.set(2, new ItemStack(ModItems.EMPTY_BOTTLE));
+        CraftingInput input = CraftingInput.of(3, 3, items);
+        helper.assertTrue(recipe.matches(input, helper.getLevel()), "5 oranges + empty bottle must match");
+        helper.assertTrue(recipe.canCraftInDimensions(3, 3) && !recipe.canCraftInDimensions(2, 2), "recipe needs a 3x3 grid");
+        ItemStack result = recipe.assemble(input, helper.getLevel().registryAccess());
+        helper.assertTrue(result.is(ModItems.ORANGE_JUICE) && result.getCount() == 1, "one bottle of orange juice expected");
+        int peels = 0;
+        for (ItemStack stack : recipe.getRemainingItems(input)) {
+            if (stack.is(ModItems.ORANGE_PEEL)) {
+                peels += stack.getCount();
+            }
+        }
+        helper.assertTrue(peels == 3, "3 orange peels must remain in the grid, got " + peels);
+
+        List<ItemStack> tooFew = new ArrayList<>(items);
+        tooFew.set(0, new ItemStack(ModItems.ORANGE, 1));
+        helper.assertTrue(!recipe.matches(CraftingInput.of(3, 3, tooFew), helper.getLevel()), "4 oranges must not match");
+        List<ItemStack> noBottle = new ArrayList<>(items);
+        noBottle.set(2, ItemStack.EMPTY);
+        helper.assertTrue(!recipe.matches(CraftingInput.of(3, 3, noBottle), helper.getLevel()), "juice needs an empty bottle");
+        helper.succeed();
+    }
+
+    @GameTest(template = "pivomod:empty5")
     public void craftingRecipesLoaded(GameTestHelper helper) {
         var recipes = helper.getLevel().getRecipeManager();
         for (String id : List.of("ale_yeast", "bottling_table", "brewers_book", "coriander", "empty_bottle",
                 "empty_glass", "fermenter", "juniper_berries", "kettle", "malthouse", "mash_paddle", "mash_tun",
-                "mill", "orange_peel", "pouring_beer_glass", "thermometer")) {
+                "mill", "orange_juice", "pouring_beer_glass", "thermometer")) {
             helper.assertTrue(recipes.byKey(Pivomod.id(id)).isPresent(), "Missing recipe " + id);
         }
+        helper.assertFalse(recipes.byKey(Pivomod.id("orange_peel")).isPresent(), "old illogical peel recipe must be removed");
         helper.succeed();
     }
 
