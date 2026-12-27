@@ -3,12 +3,14 @@ package com.pivomod.registry;
 import com.pivomod.Pivomod;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import com.pivomod.beer.BeerSpices;
 import com.pivomod.beer.BeerStyle;
 import com.pivomod.beer.BeerStyles;
 import com.pivomod.component.BeerData;
 import com.pivomod.component.GreenBeerData;
 import com.pivomod.component.HoppedWortData;
 import com.pivomod.component.WortData;
+import com.pivomod.item.AbstractBeerContainerItem;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
@@ -33,6 +35,9 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.CRUSHED_MALT);
                 output.accept(ModItems.SPENT_GRAIN);
                 output.accept(ModItems.ALE_YEAST);
+                output.accept(ModItems.CORIANDER);
+                output.accept(ModItems.ORANGE_PEEL);
+                output.accept(ModItems.JUNIPER_BERRIES);
                 output.accept(ModItems.EMPTY_BOTTLE);
                 output.accept(ModItems.EMPTY_GLASS);
                 // Tools
@@ -63,6 +68,15 @@ public final class ModCreativeTabs {
                             ModComponents.BEER_DATA, BeerData.fresh(style.id())));
                     output.accept(withComponent(new ItemStack(ModItems.BEER_GLASS),
                             ModComponents.BEER_DATA, BeerData.glass(style.id())));
+                }
+                // Spiced pale ale samples: show the colour change of every spice at a glance
+                for (BeerSpices.Spice spice : BeerSpices.all().values()) {
+                    ItemStack spicedBottle = new ItemStack(ModItems.BEER_BOTTLE);
+                    output.accept(AbstractBeerContainerItem.withBeer(spicedBottle,
+                            BeerData.fresh(BeerStyles.PALE_ALE_ID), spice.id()));
+                    ItemStack spicedGlass = new ItemStack(ModItems.BEER_GLASS);
+                    output.accept(AbstractBeerContainerItem.withBeer(spicedGlass,
+                            BeerData.glass(BeerStyles.PALE_ALE_ID), spice.id()));
                 }
             })
             .build());

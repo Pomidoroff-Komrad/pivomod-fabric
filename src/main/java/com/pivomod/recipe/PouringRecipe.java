@@ -1,6 +1,7 @@
 package com.pivomod.recipe;
 
 import com.pivomod.component.BeerData;
+import com.pivomod.item.AbstractBeerContainerItem;
 import com.pivomod.registry.ModComponents;
 import com.pivomod.registry.ModItems;
 import com.pivomod.registry.ModRecipes;
@@ -72,7 +73,8 @@ public class PouringRecipe extends CustomRecipe {
         }
         BeerData data = bottle.get(ModComponents.BEER_DATA);
         ItemStack glass = new ItemStack(ModItems.BEER_GLASS);
-        glass.set(ModComponents.BEER_DATA, BeerData.glass(data.style()));
+        AbstractBeerContainerItem.withBeer(glass, BeerData.glass(data.style()),
+                AbstractBeerContainerItem.spiceOf(bottle));
         return glass;
     }
 
@@ -95,7 +97,8 @@ public class PouringRecipe extends CustomRecipe {
             } else if (stack.is(ModItems.EMPTY_GLASS) && !glassReturned) {
                 glassReturned = true;
                 ItemStack secondGlass = new ItemStack(ModItems.BEER_GLASS);
-                secondGlass.set(ModComponents.BEER_DATA, BeerData.glass(data.style()));
+                AbstractBeerContainerItem.withBeer(secondGlass, BeerData.glass(data.style()),
+                        AbstractBeerContainerItem.spiceOf(bottle));
                 remaining.set(i, secondGlass);
             }
         }

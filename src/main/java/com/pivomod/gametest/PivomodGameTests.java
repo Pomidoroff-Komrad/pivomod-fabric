@@ -2,10 +2,12 @@ package com.pivomod.gametest;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.placement.HeightmapPlacement;
 import com.pivomod.Pivomod;
+import com.pivomod.beer.BeerSpices;
 import com.pivomod.beer.BeerStyles;
 import com.pivomod.component.BeerData;
 import com.pivomod.component.GreenBeerData;
@@ -192,7 +194,7 @@ public class PivomodGameTests implements net.fabricmc.fabric.api.gametest.v1.Fab
         helper.assertTrue(MashTunBlockEntity.conversionRate(61.0F) == 0.5F, "61 C is half speed");
         helper.assertTrue(MashTunBlockEntity.conversionRate(70.0F) == 0.5F, "70 C is half speed");
         helper.assertTrue(MashTunBlockEntity.conversionRate(59.0F) == 0.0F, "59 C stalls");
-        helper.assertTrue(MashTunBlockEntity.conversionRate(73.0F) == 0.0F, "73 C stalls");
+        helper.assertTrue(MashTunBlockEntity.conversionRate(71.0F) == 0.0F, "71 C stalls");
 
         MashTunBlockEntity be = place(helper, ModBlocks.MASH_TUN, MashTunBlockEntity.class);
         be.lockAmbientForTest(15.0F);
@@ -241,28 +243,27 @@ public class PivomodGameTests implements net.fabricmc.fabric.api.gametest.v1.Fab
         ItemStack wort = new ItemStack(ModItems.WORT_BUCKET);
         wort.set(ModComponents.WORT_DATA, WortData.of(BeerStyles.GRAIN_PALE_MALT, 1));
         be.setItem(KettleBlockEntity.SLOT_WORT_IN, wort);
-        be.setItem(KettleBlockEntity.SLOT_EARLY_HOPS, new ItemStack(ModItems.HOPS, 1));
-        be.setItem(KettleBlockEntity.SLOT_LATE_HOPS, new ItemStack(ModItems.HOPS, 1));
+        be.setItem(KettleBlockEntity.SLOT_HOPS, new ItemStack(ModItems.HOPS, 2));
         be.setItem(KettleBlockEntity.SLOT_FUEL, new ItemStack(Items.COAL, 8));
 
         tick(be, helper, 1);
         helper.assertTrue(be.getStage() == KettleBlockEntity.STAGE_HEATING, "kettle should start heating, stage=" + be.getStage());
         helper.assertTrue(be.getItem(KettleBlockEntity.SLOT_BUCKET_OUT).is(Items.BUCKET), "empty bucket must be returned");
-        helper.assertTrue(be.getItem(KettleBlockEntity.SLOT_EARLY_HOPS).getCount() == 1, "early hops not yet consumed");
+        helper.assertTrue(be.getItem(KettleBlockEntity.SLOT_HOPS).getCount() == 2, "hops not yet consumed");
 
         int guard = 0;
         while (be.getStage() == KettleBlockEntity.STAGE_HEATING && guard++ < 5000) {
             tick(be, helper, 1);
         }
         helper.assertTrue(be.getStage() == KettleBlockEntity.STAGE_BOILING, "kettle should boil, stage=" + be.getStage() + " temp=" + be.getTemperature());
-        helper.assertTrue(be.getItem(KettleBlockEntity.SLOT_EARLY_HOPS).isEmpty(), "early hops consumed at boil start");
+        helper.assertTrue(be.getItem(KettleBlockEntity.SLOT_HOPS).getCount() == 1, "first hop consumed as bittering at boil start");
         helper.assertTrue(be.getBatch().totalEarlyHops() == 1, "early hops recorded in batch");
 
         while (be.getStage() == KettleBlockEntity.STAGE_BOILING && guard++ < 15000) {
             tick(be, helper, 1);
         }
         helper.assertTrue(be.getStage() == KettleBlockEntity.STAGE_COOLING, "kettle should cool, stage=" + be.getStage());
-        helper.assertTrue(be.getItem(KettleBlockEntity.SLOT_LATE_HOPS).isEmpty(), "late hops consumed at 80%");
+        helper.assertTrue(be.getItem(KettleBlockEntity.SLOT_HOPS).isEmpty(), "second hop consumed as aroma at 80%");
         helper.assertTrue(be.getBatch().totalLateHops() == 1, "late hops recorded in batch");
 
         while (be.getStage() != KettleBlockEntity.STAGE_IDLE && guard++ < 25000) {
@@ -277,7 +278,97 @@ public class PivomodGameTests implements net.fabricmc.fabric.api.gametest.v1.Fab
         helper.assertTrue(data != null
                 && data.grains().getOrDefault(BeerStyles.GRAIN_PALE_MALT, 0) == 1
                 && data.totalEarlyHops() == 1
-                && data.totalLateHops() == 1, "hopped wort data must contain malt, early and late hops");
+                && data.totalLateHops() == 1
+                && data.totalSpices() == 0, "hopped wort data must contain malt, early and late hops");
+        helper.succeed();
+    }
+
+    @GameTest(template = "pivomod:empty5", timeoutTicks = 300)
+    public void kettleWorksWithoutHopsAndAddsSpice(GameTestHelper helper) {
+        KettleBlockEntity be = place(helper, ModBlocks.KETTLE, KettleBlockEntity.class);
+        be.lockAmbientForTest(15.0F);
+        ItemStack wort = new ItemStack(ModItems.WORT_BUCKET);
+        wort.set(ModComponents.WORT_DATA, WortData.of(BeerStyles.GRAIN_PALE_MALT, 1));
+        be.setItem(KettleBlockEntity.SLOT_WORT_IN, wort);
+        be.setItem(KettleBlockEntity.SLOT_SPICES, new ItemStack(ModItems.CORIANDER, 2));
+        be.setItem(KettleBlockEntity.SLOT_FUEL, new ItemStack(Items.COAL, 8));
+
+        tick(be, helper, 1);
+        helper.assertTrue(be.getStage() == KettleBlockEntity.STAGE_HEATING, "kettle should start heating without hops");
+
+        int guard = 0;
+        while (be.getStage() == KettleBlockEntity.STAGE_HEATING && guard++ < 5000) {
+            tick(be, helper, 1);
+        }
+        helper.assertTrue(be.getStage() == KettleBlockEntity.STAGE_BOILING, "kettle should boil without hops, stage=" + be.getStage());
+        helper.assertTrue(be.getBatch().totalEarlyHops() == 0, "no hops means no bittering addition");
+
+        tick(be, helper, 1);
+        helper.assertTrue(be.getBatch().spices().getOrDefault(BeerSpices.CORIANDER_ID, 0) == 1, "spice must be recorded in batch");
+        helper.assertTrue(be.getItem(KettleBlockEntity.SLOT_SPICES).getCount() == 1, "exactly one pinch of spice consumed");
+
+        while (be.getStage() == KettleBlockEntity.STAGE_BOILING && guard++ < 15000) {
+            tick(be, helper, 1);
+        }
+        helper.assertTrue(be.getStage() == KettleBlockEntity.STAGE_COOLING, "kettle should cool without hops");
+        helper.assertTrue(be.getBatch().totalLateHops() == 0, "no hops means no aroma addition");
+
+        while (be.getStage() != KettleBlockEntity.STAGE_IDLE && guard++ < 25000) {
+            tick(be, helper, 1);
+        }
+        ItemStack boiled = be.getItem(KettleBlockEntity.SLOT_COOLED_OUT);
+        helper.assertTrue(boiled.is(ModItems.COOLED_WORT_BUCKET), "boiled wort bucket expected, got " + boiled);
+        HoppedWortData data = boiled.get(ModComponents.HOPPED_WORT_DATA);
+        helper.assertTrue(data != null
+                && data.totalEarlyHops() == 0
+                && data.totalLateHops() == 0
+                && data.spices().getOrDefault(BeerSpices.CORIANDER_ID, 0) == 1,
+                "boiled wort without hops keeps the spice");
+        helper.assertTrue(BeerStyles.resolve(data, false) == BeerStyles.HOMEBREW, "no hops = home brew");
+        helper.succeed();
+    }
+
+    @GameTest(template = "pivomod:empty5")
+    public void spicesChangeBeerAppearanceAndFlowToBottle(GameTestHelper helper) {
+        int base = BeerStyles.color(BeerStyles.PALE_ALE_ID, null);
+        int coriander = BeerStyles.color(BeerStyles.PALE_ALE_ID, BeerSpices.CORIANDER_ID);
+        int orange = BeerStyles.color(BeerStyles.PALE_ALE_ID, BeerSpices.ORANGE_PEEL_ID);
+        int juniper = BeerStyles.color(BeerStyles.PALE_ALE_ID, BeerSpices.JUNIPER_BERRIES_ID);
+        helper.assertTrue(coriander != base && orange != base && juniper != base, "every spice must change the beer colour");
+        helper.assertTrue(coriander != orange && orange != juniper && coriander != juniper, "spices must give distinct colours");
+        helper.assertTrue(BeerStyles.srm(BeerStyles.PALE_ALE, BeerSpices.CORIANDER_ID) < BeerStyles.PALE_ALE.srm(), "coriander makes the beer lighter");
+        helper.assertTrue(BeerStyles.srm(BeerStyles.PALE_ALE, BeerSpices.JUNIPER_BERRIES_ID) > BeerStyles.PALE_ALE.srm(), "juniper makes the beer darker");
+        HoppedWortData spiced = sampleWort().withSpice(BeerSpices.CORIANDER_ID, 1);
+        helper.assertTrue(BeerStyles.resolve(spiced, false) == BeerStyles.PALE_ALE, "spice keeps the pale ale style");
+
+        BottlingTableBlockEntity table = place(helper, ModBlocks.BOTTLING_TABLE, BottlingTableBlockEntity.class);
+        ItemStack green = new ItemStack(ModItems.GREEN_BEER_BUCKET);
+        green.set(ModComponents.GREEN_BEER_DATA, new GreenBeerData(spiced, false));
+        table.setItem(BottlingTableBlockEntity.SLOT_GREEN_BEER_IN, green);
+        table.setItem(BottlingTableBlockEntity.SLOT_SUGAR, new ItemStack(Items.SUGAR));
+        table.setItem(BottlingTableBlockEntity.SLOT_BOTTLES, new ItemStack(ModItems.EMPTY_BOTTLE, 2));
+        tick(table, helper, 205);
+
+        ItemStack out = table.getItem(BottlingTableBlockEntity.SLOT_BOTTLES_OUT);
+        BeerData data = out.get(ModComponents.BEER_DATA);
+        helper.assertTrue(data != null && data.style().equals(BeerStyles.PALE_ALE_ID)
+                && BeerSpices.CORIANDER_ID.equals(out.get(ModComponents.BEER_SPICE)),
+                "bottle must keep the spice from the boil in its own component");
+        var paleAlePredicate = net.minecraft.core.component.DataComponentPredicate.builder()
+                .expect(ModComponents.BEER_DATA, new BeerData(BeerStyles.PALE_ALE_ID, 0L, BeerData.BOTTLE_VOLUME))
+                .build();
+        ItemStack readyBottle = new ItemStack(ModItems.BEER_BOTTLE);
+        com.pivomod.item.AbstractBeerContainerItem.withBeer(readyBottle, data.ready(), BeerSpices.CORIANDER_ID);
+        helper.assertTrue(paleAlePredicate.test(readyBottle), "conditioned spiced bottle keeps matching pale ale");
+        BeerBottleItem.PourResult pour = BeerBottleItem.pourOneGlass(readyBottle, data.ready());
+        helper.assertTrue(pour != null, "ready spiced bottle must pour");
+        BeerData glassData = pour.glassFilled().get(ModComponents.BEER_DATA);
+        BeerData restData = pour.bottleAfter().get(ModComponents.BEER_DATA);
+        helper.assertTrue(glassData != null && BeerSpices.CORIANDER_ID.equals(pour.glassFilled().get(ModComponents.BEER_SPICE)),
+                "glass must keep the spice");
+        helper.assertTrue(restData != null && restData.volumeMl() == BeerData.GLASS_VOLUME
+                && BeerSpices.CORIANDER_ID.equals(pour.bottleAfter().get(ModComponents.BEER_SPICE)),
+                "half bottle must keep the spice");
         helper.succeed();
     }
 
@@ -693,27 +784,39 @@ public class PivomodGameTests implements net.fabricmc.fabric.api.gametest.v1.Fab
     @GameTest(template = "pivomod:empty5")
     public void craftingRecipesLoaded(GameTestHelper helper) {
         var recipes = helper.getLevel().getRecipeManager();
-        for (String id : List.of("ale_yeast", "bottling_table", "brewers_book", "empty_bottle",
-                "empty_glass", "fermenter", "kettle", "malthouse", "mash_paddle", "mash_tun",
-                "mill", "pouring_beer_glass", "thermometer")) {
+        for (String id : List.of("ale_yeast", "bottling_table", "brewers_book", "coriander", "empty_bottle",
+                "empty_glass", "fermenter", "juniper_berries", "kettle", "malthouse", "mash_paddle", "mash_tun",
+                "mill", "orange_peel", "pouring_beer_glass", "thermometer")) {
             helper.assertTrue(recipes.byKey(Pivomod.id(id)).isPresent(), "Missing recipe " + id);
         }
         helper.succeed();
     }
 
     @GameTest(template = "pivomod:empty5")
-    public void plainsGrowBothCrops(GameTestHelper helper) {
+    public void wildPlantsGrowInTheirBiomes(GameTestHelper helper) {
         var access = helper.getLevel().registryAccess();
-        var plains = access.registryOrThrow(Registries.BIOME).getHolderOrThrow(Biomes.PLAINS).value();
-        var features = plains.getGenerationSettings().features()
-                .get(GenerationStep.Decoration.VEGETAL_DECORATION.ordinal());
         for (String id : List.of("wild_barley", "wild_hops")) {
             var key = ResourceKey.create(Registries.PLACED_FEATURE, Pivomod.id(id));
             var feature = access.registryOrThrow(Registries.PLACED_FEATURE).getHolderOrThrow(key);
-            helper.assertTrue(features.contains(feature), "Missing plains decoration " + id);
             helper.assertTrue(feature.value().placement().stream().anyMatch(HeightmapPlacement.class::isInstance),
                     "Missing surface placement for " + id);
         }
+        helper.assertTrue(biomeHasFeature(access, Biomes.PLAINS, "wild_barley"), "Wild barley should grow on plains");
+        helper.assertTrue(biomeHasFeature(access, Biomes.SAVANNA, "wild_barley"), "Wild barley should grow on savanna");
+        helper.assertTrue(!biomeHasFeature(access, Biomes.MEADOW, "wild_barley"), "Wild barley should not grow on meadows");
+        helper.assertTrue(!biomeHasFeature(access, Biomes.PLAINS, "wild_hops"), "Wild hops should not grow on plains");
+        for (var biome : List.of(Biomes.FOREST, Biomes.MEADOW, Biomes.SWAMP, Biomes.RIVER)) {
+            helper.assertTrue(biomeHasFeature(access, biome, "wild_hops"), "Wild hops should grow in " + biome.location());
+        }
         helper.succeed();
+    }
+
+    private static boolean biomeHasFeature(net.minecraft.core.RegistryAccess access, ResourceKey<Biome> biomeKey, String featureId) {
+        var biome = access.registryOrThrow(Registries.BIOME).getHolderOrThrow(biomeKey).value();
+        var features = biome.getGenerationSettings().features()
+                .get(GenerationStep.Decoration.VEGETAL_DECORATION.ordinal());
+        var feature = access.registryOrThrow(Registries.PLACED_FEATURE)
+                .getHolderOrThrow(ResourceKey.create(Registries.PLACED_FEATURE, Pivomod.id(featureId)));
+        return features.contains(feature);
     }
 }

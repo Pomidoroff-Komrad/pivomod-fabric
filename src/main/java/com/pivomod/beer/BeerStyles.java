@@ -2,8 +2,10 @@ package com.pivomod.beer;
 
 import com.pivomod.Pivomod;
 import com.pivomod.component.HoppedWortData;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffects;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -61,6 +63,33 @@ public final class BeerStyles {
 
     public static Map<ResourceLocation, BeerStyle> all() {
         return Collections.unmodifiableMap(REGISTRY);
+    }
+
+    /** Display name of a beer, including its spice when one was added in the kettle. */
+    public static Component displayName(ResourceLocation styleId, @Nullable ResourceLocation spiceId) {
+        BeerStyle style = get(styleId);
+        if (spiceId == null || style == SPOILED || BeerSpices.get(spiceId) == null) {
+            return style.displayName();
+        }
+        return Component.translatable("beer_style." + styleId.getNamespace() + "." + styleId.getPath()
+                + ".with." + spiceId.getPath());
+    }
+
+    /** RGB colour of a beer, tinted by its spice when one was added in the kettle. */
+    public static int color(ResourceLocation styleId, @Nullable ResourceLocation spiceId) {
+        BeerStyle style = get(styleId);
+        if (spiceId == null || style == SPOILED) {
+            return style.color();
+        }
+        return BeerSpices.tint(style.color(), spiceId);
+    }
+
+    /** SRM colour value of a beer, shifted by its spice; spoiled beer keeps its own value. */
+    public static int srm(BeerStyle style, @Nullable ResourceLocation spiceId) {
+        if (spiceId == null || style == SPOILED) {
+            return style.srm();
+        }
+        return BeerSpices.srm(style.srm(), spiceId);
     }
 
     public static BeerStyle resolve(HoppedWortData wort, boolean spoiled) {

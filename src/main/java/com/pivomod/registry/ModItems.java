@@ -1,6 +1,7 @@
 package com.pivomod.registry;
 
 import com.pivomod.Pivomod;
+import com.pivomod.beer.BeerSpices;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import com.pivomod.item.BeerBottleItem;
@@ -8,6 +9,7 @@ import com.pivomod.item.BeerGlassItem;
 import com.pivomod.item.BrewersBookItem;
 import com.pivomod.item.MashPaddleItem;
 import com.pivomod.item.NextStepItem;
+import com.pivomod.item.SpiceItem;
 import com.pivomod.item.ThermometerItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -42,6 +44,14 @@ public final class ModItems {
             new NextStepItem(new Item.Properties(), "tooltip.pivomod.next.spent_grain"));
     public static final Item ALE_YEAST = Registry.register(BuiltInRegistries.ITEM, Pivomod.id("ale_yeast"),
             new NextStepItem(new Item.Properties(), "tooltip.pivomod.next.ale_yeast"));
+
+    // Brewing spices: one pinch in the kettle changes the colour and name of the beer
+    public static final Item CORIANDER = Registry.register(BuiltInRegistries.ITEM, BeerSpices.CORIANDER_ID,
+            new SpiceItem(new Item.Properties(), BeerSpices.CORIANDER_ID));
+    public static final Item ORANGE_PEEL = Registry.register(BuiltInRegistries.ITEM, BeerSpices.ORANGE_PEEL_ID,
+            new SpiceItem(new Item.Properties(), BeerSpices.ORANGE_PEEL_ID));
+    public static final Item JUNIPER_BERRIES = Registry.register(BuiltInRegistries.ITEM, BeerSpices.JUNIPER_BERRIES_ID,
+            new SpiceItem(new Item.Properties(), BeerSpices.JUNIPER_BERRIES_ID));
 
     // Containers
     public static final Item EMPTY_BOTTLE = Registry.register(BuiltInRegistries.ITEM, Pivomod.id("empty_bottle"), new Item(new Item.Properties()));

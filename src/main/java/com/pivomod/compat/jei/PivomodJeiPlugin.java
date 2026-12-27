@@ -60,7 +60,12 @@ public class PivomodJeiPlugin implements IModPlugin {
     public void registerRecipes(IRecipeRegistration registration) {
         registration.addRecipes(MALTING, List.of(new MaltingRecipe(1), new MaltingRecipe(8)));
         registration.addRecipes(MASHING, List.of(new MashingRecipe()));
-        registration.addRecipes(BOILING, List.of(new BoilingRecipe()));
+        registration.addRecipes(BOILING, List.of(
+                new BoilingRecipe(true, null),
+                new BoilingRecipe(false, null),
+                new BoilingRecipe(true, "coriander"),
+                new BoilingRecipe(true, "orange_peel"),
+                new BoilingRecipe(true, "juniper_berries")));
         registration.addRecipes(FERMENTING, List.of(new FermentingRecipe(false), new FermentingRecipe(true)));
         registration.addRecipes(BOTTLING, List.of(
                 new BottlingRecipe(false, false), new BottlingRecipe(false, true),
@@ -68,6 +73,11 @@ public class PivomodJeiPlugin implements IModPlugin {
 
         registration.addIngredientInfo(JeiStacks.bottle(BeerStyles.PALE_ALE_ID, 1), VanillaTypes.ITEM_STACK,
                 Component.translatable("jei.pivomod.info.pale_ale"));
+        registration.addIngredientInfo(List.of(
+                new ItemStack(ModItems.CORIANDER),
+                new ItemStack(ModItems.ORANGE_PEEL),
+                new ItemStack(ModItems.JUNIPER_BERRIES)
+        ), VanillaTypes.ITEM_STACK, Component.translatable("jei.pivomod.info.spice"));
     }
 
     @Override
@@ -80,7 +90,9 @@ public class PivomodJeiPlugin implements IModPlugin {
                 if (data == null) {
                     return "default";
                 }
-                return data.style() + "/" + data.volumeMl() + (data.readyAt() > 0L ? "/young" : "");
+                net.minecraft.resources.ResourceLocation spice = stack.get(ModComponents.BEER_SPICE);
+                return data.style() + "/" + data.volumeMl() + (data.readyAt() > 0L ? "/young" : "")
+                        + (spice != null ? "/" + spice : "");
             }
 
             @Override

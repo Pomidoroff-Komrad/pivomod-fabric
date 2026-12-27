@@ -49,7 +49,7 @@ public class MashTunBlockEntity extends MachineBlockEntity {
     public static final float OPTIMAL_MIN = 62.0F;
     public static final float OPTIMAL_MAX = 67.0F;
     public static final float RANGE_MIN = 60.0F;
-    public static final float RANGE_MAX = 72.0F;
+    public static final float RANGE_MAX = 70.0F;
     public static final float SPOIL_TEMP = 75.0F;
 
     public static final int DATA_TEMP = 0;

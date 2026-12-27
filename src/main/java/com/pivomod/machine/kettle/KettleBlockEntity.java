@@ -1,5 +1,6 @@
 package com.pivomod.machine.kettle;
 
+import com.pivomod.beer.BeerSpices;
 import com.pivomod.beer.BeerStyles;
 import com.pivomod.component.HoppedWortData;
 import com.pivomod.component.WortData;
@@ -28,14 +29,16 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Brew kettle: heat wort to a boil, bitter with early hops, boil for 6000 ticks, add aroma
- * hops at 80%, then cool to 28 C or below in the same vessel.
+ * Brew kettle: heat wort to a boil, boil for 6000 ticks and cool to 28 C or below.
+ * Hops are optional: one hop cone added before 80% of the boil gives bitterness,
+ * a second one added at 80% or later gives aroma. One pinch of any spice is optional
+ * too and changes the colour and name of the finished beer.
  * Numbers: README.md
  */
 public class KettleBlockEntity extends MachineBlockEntity {
     public static final int SLOT_WORT_IN = 0;
-    public static final int SLOT_EARLY_HOPS = 1;
-    public static final int SLOT_LATE_HOPS = 2;
+    public static final int SLOT_HOPS = 1;
+    public static final int SLOT_SPICES = 2;
     public static final int SLOT_FUEL = 3;
     public static final int SLOT_BUCKET_OUT = 4;
     public static final int SLOT_COOLED_OUT = 5;
@@ -52,6 +55,7 @@ public class KettleBlockEntity extends MachineBlockEntity {
     public static final float BOIL_KEEP_TEMP = 96.0F;
     public static final float PITCH_TEMP = 28.0F;
     public static final float MAX_TEMP = 100.0F;
+    public static final int MAX_HOPS = 2;
 
     public static final int DATA_TEMP = 0;
     public static final int DATA_STAGE = 1;
@@ -59,7 +63,9 @@ public class KettleBlockEntity extends MachineBlockEntity {
     public static final int DATA_BURN = 3;
     public static final int DATA_BURN_TOTAL = 4;
     public static final int DATA_AMBIENT = 5;
-    public static final int DATA_COUNT = 6;
+    public static final int DATA_HOPS = 6;
+    public static final int DATA_SPICE = 7;
+    public static final int DATA_COUNT = 8;
 
     public static final ThermalProfile PROFILE = new ThermalProfile(200.0F, 0.08F, 0.0009F, MAX_TEMP);
 
@@ -111,31 +117,29 @@ public class KettleBlockEntity extends MachineBlockEntity {
                 }
             }
             case STAGE_HEATING -> {
-                boolean hasHops = items.get(SLOT_EARLY_HOPS).is(ModItems.HOPS);
-                // Keep heating until boiling even if hops were not added yet, but do not waste
-                // fuel holding at 100 C while waiting for the bittering hops.
-                boolean wantsHeat = temperature < BOIL_START_TEMP || hasHops;
-                tickHeat(PROFILE, wantsHeat);
+                // Hops and spices are optional; heat the wort even when the additions are empty.
+                tickHeat(PROFILE, temperature < BOIL_START_TEMP);
                 setChanged();
-                if (temperature >= BOIL_START_TEMP && hasHops) {
-                    items.get(SLOT_EARLY_HOPS).shrink(1);
-                    batch = batch.withEarlyHop(BeerStyles.HOP_HOPS, 1);
+                if (temperature >= BOIL_START_TEMP) {
+                    takeEarlyHop();
+                    stage = STAGE_BOILING;
                     progress = 0;
                     lateHopDone = false;
-                    stage = STAGE_BOILING;
                     setChanged();
                 }
             }
             case STAGE_BOILING -> {
                 tickHeat(PROFILE, true);
-                setChanged();
+                takeSpiceIfNeeded();
+                // Before the late window any hop added to the slot becomes the bittering hop.
+                if (progress < LATE_HOP_TICK) {
+                    takeEarlyHop();
+                }
                 if (temperature >= BOIL_KEEP_TEMP) {
                     progress++;
-                    if (!lateHopDone && progress >= LATE_HOP_TICK) {
-                        lateHopDone = true;
-                        if (items.get(SLOT_LATE_HOPS).is(ModItems.HOPS)) {
-                            items.get(SLOT_LATE_HOPS).shrink(1);
-                            batch = batch.withLateHop(BeerStyles.HOP_HOPS, 1);
+                    if (progress >= LATE_HOP_TICK && !lateHopDone) {
+                        if (takeLateHop()) {
+                            lateHopDone = true;
                         }
                     }
                     if (progress >= BOIL_TIME) {
@@ -154,6 +158,7 @@ public class KettleBlockEntity extends MachineBlockEntity {
                     if (canAccept(SLOT_COOLED_OUT, out)) {
                         addToSlot(SLOT_COOLED_OUT, out);
                         batch = HoppedWortData.EMPTY;
+                        lateHopDone = false;
                         stage = STAGE_IDLE;
                         setChanged();
                     }
@@ -166,8 +171,42 @@ public class KettleBlockEntity extends MachineBlockEntity {
 
     private boolean canStart() {
         return items.get(SLOT_WORT_IN).is(ModItems.WORT_BUCKET)
-                && items.get(SLOT_EARLY_HOPS).is(ModItems.HOPS)
                 && canAccept(SLOT_BUCKET_OUT, new ItemStack(Items.BUCKET));
+    }
+
+    /** Consumes one hop cone as the bittering (early) addition, if none was recorded yet. */
+    private void takeEarlyHop() {
+        if (batch.totalEarlyHops() > 0 || !items.get(SLOT_HOPS).is(ModItems.HOPS)) {
+            return;
+        }
+        items.get(SLOT_HOPS).shrink(1);
+        batch = batch.withEarlyHop(BeerStyles.HOP_HOPS, 1);
+        setChanged();
+    }
+
+    /** Consumes one hop cone as the aroma (late) addition, if none was recorded yet. */
+    private boolean takeLateHop() {
+        if (batch.totalLateHops() > 0 || !items.get(SLOT_HOPS).is(ModItems.HOPS)) {
+            return false;
+        }
+        items.get(SLOT_HOPS).shrink(1);
+        batch = batch.withLateHop(BeerStyles.HOP_HOPS, 1);
+        setChanged();
+        return true;
+    }
+
+    /** Consumes one pinch of the spice in the spice slot, if the batch has no spice yet. */
+    private void takeSpiceIfNeeded() {
+        if (batch.totalSpices() > 0) {
+            return;
+        }
+        BeerSpices.Spice spice = BeerSpices.byStack(items.get(SLOT_SPICES));
+        if (spice == null) {
+            return;
+        }
+        items.get(SLOT_SPICES).shrink(1);
+        batch = batch.withSpice(spice.id(), 1);
+        setChanged();
     }
 
     @Override
@@ -189,7 +228,8 @@ public class KettleBlockEntity extends MachineBlockEntity {
     protected boolean isValidForSlot(int slot, ItemStack stack) {
         return switch (slot) {
             case SLOT_WORT_IN -> stack.is(ModItems.WORT_BUCKET);
-            case SLOT_EARLY_HOPS, SLOT_LATE_HOPS -> stack.is(ModItems.HOPS);
+            case SLOT_HOPS -> stack.is(ModItems.HOPS);
+            case SLOT_SPICES -> BeerSpices.isSpice(stack);
             case SLOT_FUEL -> MachineFuels.isValidFuel(stack);
             default -> false;
         };
@@ -209,6 +249,8 @@ public class KettleBlockEntity extends MachineBlockEntity {
             case DATA_BURN -> burnTime;
             case DATA_BURN_TOTAL -> burnTimeTotal;
             case DATA_AMBIENT -> ambientTenths();
+            case DATA_HOPS -> batch.totalEarlyHops() + batch.totalLateHops();
+            case DATA_SPICE -> BeerSpices.indexOf(batch.primarySpice());
             default -> 0;
         };
     }

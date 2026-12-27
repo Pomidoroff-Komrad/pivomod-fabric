@@ -89,11 +89,30 @@ class BoilingCategory extends AbstractBrewingCategory<BoilingRecipe> {
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, BoilingRecipe recipe, IFocusGroup focuses) {
         builder.addSlot(RecipeIngredientRole.INPUT, 10, 8).addItemStack(JeiStacks.wortBucket()).setStandardSlotBackground();
-        builder.addSlot(RecipeIngredientRole.INPUT, 34, 8).addItemStack(hops(1)).setStandardSlotBackground();
-        builder.addSlot(RecipeIngredientRole.INPUT, 10, 32).addItemStack(hops(1)).setStandardSlotBackground();
+        if (recipe.hops()) {
+            builder.addSlot(RecipeIngredientRole.INPUT, 34, 8).addItemStack(hops(2)).setStandardSlotBackground();
+        }
+        ItemStack spice = spice(recipe.spice());
+        if (!spice.isEmpty()) {
+            builder.addSlot(RecipeIngredientRole.INPUT, 10, 32).addItemStack(spice).setStandardSlotBackground();
+        }
         addFuel(builder, 34, 32);
-        builder.addSlot(RecipeIngredientRole.OUTPUT, 108, 8).addItemStack(JeiStacks.cooledWortBucket()).setOutputSlotBackground();
+        net.minecraft.resources.ResourceLocation spiceId = recipe.spice() == null
+                ? null : com.pivomod.Pivomod.id(recipe.spice());
+        builder.addSlot(RecipeIngredientRole.OUTPUT, 108, 8).addItemStack(JeiStacks.cooledWortBucket(spiceId)).setOutputSlotBackground();
         builder.addSlot(RecipeIngredientRole.OUTPUT, 108, 32).addItemStack(new ItemStack(Items.BUCKET)).setOutputSlotBackground();
+    }
+
+    private static ItemStack spice(String id) {
+        if (id == null) {
+            return ItemStack.EMPTY;
+        }
+        return switch (id) {
+            case "coriander" -> new ItemStack(ModItems.CORIANDER);
+            case "orange_peel" -> new ItemStack(ModItems.ORANGE_PEEL);
+            case "juniper_berries" -> new ItemStack(ModItems.JUNIPER_BERRIES);
+            default -> ItemStack.EMPTY;
+        };
     }
 
     @Override
@@ -103,8 +122,8 @@ class BoilingCategory extends AbstractBrewingCategory<BoilingRecipe> {
 
     @Override
     protected void drawLines(BoilingRecipe recipe, GuiGraphics graphics) {
-        text(graphics, "Bittering hops at boil start, aroma hops at 80%", 8, 58);
-        text(graphics, "5:00 at 96\u2013100 \u00B0C, then chill to \u226428 \u00B0C", 8, 69);
+        text(graphics, Component.translatable("jei.pivomod.boiling.line1").getString(), 8, 58);
+        text(graphics, Component.translatable("jei.pivomod.boiling.line2").getString(), 8, 69);
     }
 }
 

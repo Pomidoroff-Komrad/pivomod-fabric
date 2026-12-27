@@ -14,7 +14,8 @@ public final class JeiRecipes {
     public record MashingRecipe() {
     }
 
-    public record BoilingRecipe() {
+    /** Boiling recipe variant: hops are optional and a spice may be added. */
+    public record BoilingRecipe(boolean hops, String spice) {
     }
 
     public record FermentingRecipe(boolean bottom) {

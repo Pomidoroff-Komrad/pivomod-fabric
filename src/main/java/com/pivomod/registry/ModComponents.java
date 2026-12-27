@@ -36,6 +36,12 @@ public final class ModComponents {
                     .persistent(BeerData.CODEC)
                     .networkSynchronized(ByteBufCodecs.fromCodec(BeerData.CODEC)).build());
 
+    /** Optional spice added in the kettle; kept separate so base style predicates keep matching. */
+    public static final DataComponentType<net.minecraft.resources.ResourceLocation> BEER_SPICE =
+            Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, Pivomod.id("beer_spice"), DataComponentType.<net.minecraft.resources.ResourceLocation>builder()
+                    .persistent(net.minecraft.resources.ResourceLocation.CODEC)
+                    .networkSynchronized(ByteBufCodecs.fromCodec(net.minecraft.resources.ResourceLocation.CODEC)).build());
+
     public static final DataComponentType<BookNotes> BOOK_NOTES =
             Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, Pivomod.id("book_notes"), DataComponentType.<BookNotes>builder()
                     .persistent(BookNotes.CODEC)

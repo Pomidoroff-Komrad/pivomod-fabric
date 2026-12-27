@@ -69,8 +69,10 @@ public final class BookTutorial {
                             PageItem.arrow(), it(ModItems.WORT_BUCKET), it(ModItems.SPENT_GRAIN))));
             case "guide_boiling" -> List.of(
                     new Row(LABEL_CRAFT, List.of(it(Items.IRON_INGOT, "×5"), it(Items.BUCKET), it(Items.COBBLESTONE, "×3"))),
-                    new Row(LABEL_PUT, List.of(it(ModItems.WORT_BUCKET), it(ModItems.HOPS, "×2"), it(Items.COAL),
-                            PageItem.arrow(), it(ModItems.COOLED_WORT_BUCKET), it(Items.BUCKET))));
+                    new Row(LABEL_PUT, List.of(it(ModItems.WORT_BUCKET), it(ModItems.HOPS), it(Items.COAL),
+                            PageItem.arrow(), it(ModItems.COOLED_WORT_BUCKET), it(Items.BUCKET))),
+                    new Row(LABEL_PUT, List.of(it(ModItems.CORIANDER), it(ModItems.ORANGE_PEEL),
+                            it(ModItems.JUNIPER_BERRIES))));
             case "guide_fermenting" -> List.of(
                     new Row(LABEL_CRAFT, List.of(it(Items.IRON_INGOT, "×4"), it(Items.GLASS), it(Items.BUCKET), it(Items.OAK_PLANKS, "×3"))),
                     new Row(LABEL_PUT, List.of(it(ModItems.COOLED_WORT_BUCKET), it(ModItems.ALE_YEAST),

@@ -136,7 +136,7 @@ public class BeerBottleItem extends AbstractBeerContainerItem {
             return null;
         }
         ItemStack filledGlass = new ItemStack(ModItems.BEER_GLASS);
-        filledGlass.set(ModComponents.BEER_DATA, BeerData.glass(data.style()));
+        withBeer(filledGlass, BeerData.glass(data.style()), spiceOf(bottle));
 
         int remaining = data.volumeMl() - BeerData.GLASS_VOLUME;
         ItemStack bottleAfter;
