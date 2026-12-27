@@ -1,0 +1,23 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Pivomod · Minecraft 1.21.1",
+      "type": "java",
+      "request": "attach",
+      "hostName": "127.0.0.1",
+      "port": 5005,
+      "preLaunchTask": "Pivomod · Отладка клиента",
+      "sourcePaths": [
+        "${workspaceFolder}/src/main/java"
+      ]
+    },
+    {
+      "name": "Pivomod · Подключиться к запущенной отладке",
+      "type": "java",
+      "request": "attach",
+      "hostName": "127.0.0.1",
+      "port": 5005
+    }
+  ]
+}

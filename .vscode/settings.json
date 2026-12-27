@@ -1,0 +1,17 @@
+{
+  "java.configuration.updateBuildConfiguration": "automatic",
+  "java.import.gradle.wrapper.enabled": true,
+  "java.debug.settings.hotCodeReplace": "auto",
+  "java.autobuild.enabled": true,
+  "files.watcherExclude": {
+    "**/.gradle/**": true,
+    "**/run/**": true
+  },
+  "files.exclude": {
+    ".gradle": true,
+    ".settings": true,
+    ".project": true,
+    ".classpath": true,
+    "bin": true
+  }
+}

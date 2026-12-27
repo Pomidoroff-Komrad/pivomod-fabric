@@ -1,0 +1,225 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Pivomod · Играть",
+      "type": "process",
+      "command": "./gradlew",
+      "args": [
+        "--console=plain",
+        "runClient"
+      ],
+      "windows": {
+        "command": "cmd.exe",
+        "args": [
+          "/d",
+          "/c",
+          "gradlew.bat",
+          "--console=plain",
+          "runClient"
+        ]
+      },
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "Pivomod · Отладка клиента",
+      "type": "process",
+      "command": "./gradlew",
+      "args": [
+        "--console=plain",
+        "runClient",
+        "--debug-jvm"
+      ],
+      "windows": {
+        "command": "cmd.exe",
+        "args": [
+          "/d",
+          "/c",
+          "gradlew.bat",
+          "--console=plain",
+          "runClient",
+          "--debug-jvm"
+        ]
+      },
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": {
+        "owner": "pivomod-gradle",
+        "pattern": {
+          "regexp": "^(.+\\.java):(\\d+): error: (.*)$",
+          "file": 1,
+          "line": 2,
+          "message": 3
+        },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "> Task :runClient",
+          "endsPattern": "Listening for transport dt_socket at address: (?:localhost:|127\\.0\\.0\\.1:)?5005"
+        }
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      },
+      "isBackground": true
+    },
+    {
+      "label": "Pivomod · Проверить мод",
+      "type": "process",
+      "command": "./gradlew",
+      "args": [
+        "--console=plain",
+        "runGameTestServer"
+      ],
+      "windows": {
+        "command": "cmd.exe",
+        "args": [
+          "/d",
+          "/c",
+          "gradlew.bat",
+          "--console=plain",
+          "runGameTestServer"
+        ]
+      },
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      },
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "Pivomod · Обновить ресурсы",
+      "type": "process",
+      "command": "./gradlew",
+      "args": [
+        "--console=plain",
+        "processResources"
+      ],
+      "windows": {
+        "command": "cmd.exe",
+        "args": [
+          "/d",
+          "/c",
+          "gradlew.bat",
+          "--console=plain",
+          "processResources"
+        ]
+      },
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
+    },
+    {
+      "label": "Pivomod · Собрать JAR",
+      "type": "process",
+      "command": "./gradlew",
+      "args": [
+        "--console=plain",
+        "build"
+      ],
+      "windows": {
+        "command": "cmd.exe",
+        "args": [
+          "/d",
+          "/c",
+          "gradlew.bat",
+          "--console=plain",
+          "build"
+        ]
+      },
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
+    },
+    {
+      "label": "Pivomod · Сервер",
+      "type": "process",
+      "command": "./gradlew",
+      "args": [
+        "--console=plain",
+        "runServer"
+      ],
+      "windows": {
+        "command": "cmd.exe",
+        "args": [
+          "/d",
+          "/c",
+          "gradlew.bat",
+          "--console=plain",
+          "runServer"
+        ]
+      },
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
+    },
+    {
+      "label": "Pivomod · Очистить сборку",
+      "type": "process",
+      "command": "./gradlew",
+      "args": [
+        "--console=plain",
+        "clean"
+      ],
+      "windows": {
+        "command": "cmd.exe",
+        "args": [
+          "/d",
+          "/c",
+          "gradlew.bat",
+          "--console=plain",
+          "clean"
+        ]
+      },
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      }
+    }
+  ]
+}

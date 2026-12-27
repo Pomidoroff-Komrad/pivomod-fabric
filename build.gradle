@@ -26,6 +26,13 @@ dependencies {
 }
 loom {
     runs {
+        client {
+            // A stable local profile preserves inventory and tutorial progress between launches.
+            programArgs '--username', providers.gradleProperty('brewerName').getOrElse('Brewer')
+        }
+        server {
+            runDir 'run/server'
+        }
         gameTestServer {
             server()
             name "Fabric GameTest"

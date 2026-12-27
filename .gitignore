@@ -18,7 +18,14 @@ libraries/
 .env
 .idea/
 *.iml
-.vscode/
+.vscode/*
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/settings.json
+!.vscode/extensions.json
+bin/
+.factorypath
+.apt_generated/
 .classpath
 .project
 .settings/
