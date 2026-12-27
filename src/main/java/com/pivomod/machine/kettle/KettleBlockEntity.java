@@ -7,6 +7,7 @@ import com.pivomod.component.WortData;
 import com.pivomod.machine.MachineBlock;
 import com.pivomod.machine.MachineBlockEntity;
 import com.pivomod.machine.MachineFuels;
+import com.pivomod.machine.malthouse.MaltType;
 import com.pivomod.registry.ModBlockEntities;
 import com.pivomod.registry.ModComponents;
 import com.pivomod.registry.ModItems;
@@ -55,7 +56,7 @@ public class KettleBlockEntity extends MachineBlockEntity {
     public static final float BOIL_KEEP_TEMP = 96.0F;
     public static final float PITCH_TEMP = 28.0F;
     public static final float MAX_TEMP = 100.0F;
-    public static final int MAX_HOPS = 2;
+    public static final int MAX_HOPS = 3;
 
     public static final int DATA_TEMP = 0;
     public static final int DATA_STAGE = 1;
@@ -65,7 +66,8 @@ public class KettleBlockEntity extends MachineBlockEntity {
     public static final int DATA_AMBIENT = 5;
     public static final int DATA_HOPS = 6;
     public static final int DATA_SPICE = 7;
-    public static final int DATA_COUNT = 8;
+    public static final int DATA_GRAIN = 8;
+    public static final int DATA_COUNT = 9;
 
     public static final ThermalProfile PROFILE = new ThermalProfile(200.0F, 0.08F, 0.0009F, MAX_TEMP);
 
@@ -121,7 +123,7 @@ public class KettleBlockEntity extends MachineBlockEntity {
                 tickHeat(PROFILE, temperature < BOIL_START_TEMP);
                 setChanged();
                 if (temperature >= BOIL_START_TEMP) {
-                    takeEarlyHop();
+                    takeEarlyHops();
                     stage = STAGE_BOILING;
                     progress = 0;
                     lateHopDone = false;
@@ -131,9 +133,10 @@ public class KettleBlockEntity extends MachineBlockEntity {
             case STAGE_BOILING -> {
                 tickHeat(PROFILE, true);
                 takeSpiceIfNeeded();
-                // Before the late window any hop added to the slot becomes the bittering hop.
+                // Before the late window hops added to the slot become bittering hops,
+                // keeping one cone back for the aroma addition at 80%.
                 if (progress < LATE_HOP_TICK) {
-                    takeEarlyHop();
+                    takeEarlyHops();
                 }
                 if (temperature >= BOIL_KEEP_TEMP) {
                     progress++;
@@ -174,13 +177,33 @@ public class KettleBlockEntity extends MachineBlockEntity {
                 && canAccept(SLOT_BUCKET_OUT, new ItemStack(Items.BUCKET));
     }
 
-    /** Consumes one hop cone as the bittering (early) addition, if none was recorded yet. */
-    private void takeEarlyHop() {
-        if (batch.totalEarlyHops() > 0 || !items.get(SLOT_HOPS).is(ModItems.HOPS)) {
+    /**
+     * Consumes bittering (early) hops: 3+ cones in the slot mean two bittering hops and one
+     * reserved aroma hop; otherwise one bittering hop is taken and the second cone waits for 80%.
+     */
+    private void takeEarlyHops() {
+        if (!items.get(SLOT_HOPS).is(ModItems.HOPS)) {
             return;
         }
-        items.get(SLOT_HOPS).shrink(1);
-        batch = batch.withEarlyHop(BeerStyles.HOP_HOPS, 1);
+        int count = items.get(SLOT_HOPS).getCount();
+        int early = batch.totalEarlyHops();
+        if (early >= 2 || count <= 0) {
+            return;
+        }
+        int take;
+        if (early == 0) {
+            take = count >= 3 ? 2 : 1;
+        } else {
+            take = count >= 2 ? 1 : 0;
+        }
+        take = Math.min(take, 2 - early);
+        if (take <= 0) {
+            return;
+        }
+        items.get(SLOT_HOPS).shrink(take);
+        for (int i = 0; i < take; i++) {
+            batch = batch.withEarlyHop(BeerStyles.HOP_HOPS, 1);
+        }
         setChanged();
     }
 
@@ -251,8 +274,24 @@ public class KettleBlockEntity extends MachineBlockEntity {
             case DATA_AMBIENT -> ambientTenths();
             case DATA_HOPS -> batch.totalEarlyHops() + batch.totalLateHops();
             case DATA_SPICE -> BeerSpices.indexOf(batch.primarySpice());
+            case DATA_GRAIN -> grainIndex();
             default -> 0;
         };
+    }
+
+    private int grainIndex() {
+        for (var grain : batch.grains().keySet()) {
+            MaltType type = MaltType.byGrainId(grain);
+            if (type != null) {
+                return type.ordinal() + 1;
+            }
+        }
+        return 0;
+    }
+
+    public static MaltType grainFromIndex(int index) {
+        MaltType[] values = MaltType.values();
+        return index >= 1 && index <= values.length ? values[index - 1] : null;
     }
 
     private int progressPermille() {

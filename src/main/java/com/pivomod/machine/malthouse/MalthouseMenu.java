@@ -5,10 +5,12 @@ import com.pivomod.registry.ModMenus;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
 
 public class MalthouseMenu extends MachineMenu {
+    public static final int CYCLE_MODE = 0;
     // Slot frame positions (top-left of the 18x18 frame) in the GUI texture.
     public static final int BARLEY_X = 25, BARLEY_Y = 20;
     public static final int WATER_X = 25, WATER_Y = 74;
@@ -29,5 +31,11 @@ public class MalthouseMenu extends MachineMenu {
     /** Client-side constructor. */
     public MalthouseMenu(int containerId, Inventory inventory) {
         this(containerId, inventory, new SimpleContainer(MalthouseBlockEntity.SIZE), new SimpleContainerData(MalthouseBlockEntity.DATA_COUNT));
+    }
+
+    @Override
+    public boolean clickMenuButton(Player player, int id) {
+        return id == CYCLE_MODE && stillValid(player) && container instanceof MalthouseBlockEntity malthouse
+                && malthouse.cycleMode();
     }
 }

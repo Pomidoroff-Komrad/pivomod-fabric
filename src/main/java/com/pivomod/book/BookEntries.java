@@ -14,6 +14,7 @@ public final class BookEntries {
     public static final List<String> GUIDES = List.of(
             "guide_start",
             "guide_ingredients",
+            "guide_lamp",
             "guide_malting",
             "guide_milling",
             "guide_mashing",

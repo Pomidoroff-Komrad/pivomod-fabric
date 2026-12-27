@@ -1,5 +1,6 @@
 package com.pivomod.temp;
 
+import com.pivomod.block.HeatLampBlock;
 import com.pivomod.machine.MachineBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
@@ -103,6 +104,7 @@ public final class TemperatureSystem {
         if (block instanceof MachineBlock machine) {
             return lit(state) ? machine.heatOutput() : 0.0F;
         }
+        if (block instanceof HeatLampBlock) return HeatLampBlock.HEAT_POINTS;
         if (block == Blocks.FIRE) return 6.0F;
         if (block == Blocks.SOUL_FIRE) return 5.0F;
         if (block == Blocks.CAMPFIRE || block == Blocks.SOUL_CAMPFIRE) return lit(state) ? 6.0F : 0.0F;

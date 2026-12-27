@@ -105,7 +105,7 @@ public class BeerBottleItem extends AbstractBeerContainerItem {
             return stack;
         }
         if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
-            DrinkHandler.consumePortion(serverPlayer, BeerStyles.get(data.style()), amount, chug);
+            DrinkHandler.consumePortion(serverPlayer, BeerStyles.get(data.style()), data.volumeMl(), amount, chug);
         }
         int remaining = data.volumeMl() - amount;
         ItemStack used = remaining <= 0 ? new ItemStack(emptyContainer()) : stack.copyWithCount(1);

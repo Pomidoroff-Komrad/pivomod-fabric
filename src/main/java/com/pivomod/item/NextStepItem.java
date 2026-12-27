@@ -24,7 +24,7 @@ public class NextStepItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         var green = stack.get(ModComponents.GREEN_BEER_DATA);
         if (green != null) {
-            BeerStyle style = BeerStyles.resolve(green.wort(), green.spoiled(), green.bottomFermentation());
+            BeerStyle style = BeerStyles.resolve(green.wort(), green.spoiled(), green.bottomFermentation(), green.orangeJuice());
             tooltip.add(BeerStyles.displayName(style.id(), green.wort().primarySpice())
                     .copy().withStyle(ChatFormatting.GOLD));
         }

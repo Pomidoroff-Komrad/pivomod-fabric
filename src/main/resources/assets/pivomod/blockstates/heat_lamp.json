@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "pivomod:block/heat_lamp"
+    }
+  }
+}

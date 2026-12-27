@@ -20,4 +20,9 @@ public class HopCropBlock extends BrewingCropBlock {
     protected ItemLike getBaseSeedId() {
         return ModItems.HOP_RHIZOME;
     }
+
+    @Override
+    protected ItemLike produceItem() {
+        return ModItems.HOPS;
+    }
 }

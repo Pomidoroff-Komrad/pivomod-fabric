@@ -63,6 +63,6 @@ public final class ThermometerWidget {
 
         // Numeric reading
         String label = Math.round(temp) + "\u00B0C";
-        graphics.drawCenteredString(font, label, x + 12, y + 57, color);
+        graphics.drawString(font, label, x + 12 - font.width(label) / 2, y + 57, color, false);
     }
 }

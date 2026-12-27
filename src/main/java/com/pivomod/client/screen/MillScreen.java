@@ -15,7 +15,7 @@ public class MillScreen extends MachineScreen<MillMenu> {
     protected void renderMachine(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
         int stage = menu.getData(MillBlockEntity.DATA_STAGE);
         int progress = menu.getData(MillBlockEntity.DATA_PROGRESS);
-        drawArrow(graphics, 96, 21, progress);
+        drawArrow(graphics, 84, 21, progress);
         drawStatus(graphics, Component.translatable("gui.pivomod.mill.stage." + stage), progress);
     }
 }

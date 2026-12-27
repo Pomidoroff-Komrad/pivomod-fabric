@@ -4,6 +4,7 @@ import com.pivomod.Pivomod;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import com.pivomod.block.BarleyCropBlock;
+import com.pivomod.block.HeatLampBlock;
 import com.pivomod.block.HopCropBlock;
 import com.pivomod.block.OrangeSaplingBlock;
 import com.pivomod.block.WildPlantBlock;
@@ -52,6 +53,12 @@ public final class ModBlocks {
 
     public static final BarleyCropBlock BARLEY_CROP = Registry.register(BuiltInRegistries.BLOCK, Pivomod.id("barley_crop"),
             new BarleyCropBlock(BlockBehaviour.Properties.of().mapColor(MapColor.PLANT).noCollission().randomTicks().instabreak().sound(SoundType.CROP).pushReaction(PushReaction.DESTROY)));
+
+    // Heat lamp: full light, local warmth and a growth speed / quality bonus for crops nearby
+    public static final HeatLampBlock HEAT_LAMP = Registry.register(BuiltInRegistries.BLOCK, Pivomod.id("heat_lamp"),
+            new HeatLampBlock(BlockBehaviour.Properties.of().mapColor(MapColor.GOLD)
+                    .strength(1.5F, 3.0F).sound(SoundType.GLASS)
+                    .lightLevel(state -> HeatLampBlock.LIGHT_LEVEL)));
 
     // Wild plants (no block items: drop rhizome/seeds)
     public static final WildPlantBlock WILD_HOPS = Registry.register(BuiltInRegistries.BLOCK, Pivomod.id("wild_hops"),

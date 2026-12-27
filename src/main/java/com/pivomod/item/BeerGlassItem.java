@@ -80,7 +80,7 @@ public class BeerGlassItem extends AbstractBeerContainerItem {
             return stack;
         }
         if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
-            DrinkHandler.consumePortion(serverPlayer, BeerStyles.get(data.style()), amount, false);
+            DrinkHandler.consumePortion(serverPlayer, BeerStyles.get(data.style()), amount, amount, false);
         }
         return finishPortion(stack, player, new ItemStack(emptyContainer()));
     }

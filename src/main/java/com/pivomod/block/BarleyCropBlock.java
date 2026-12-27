@@ -20,4 +20,9 @@ public class BarleyCropBlock extends BrewingCropBlock {
     protected ItemLike getBaseSeedId() {
         return ModItems.BARLEY_SEEDS;
     }
+
+    @Override
+    protected ItemLike produceItem() {
+        return ModItems.BARLEY;
+    }
 }

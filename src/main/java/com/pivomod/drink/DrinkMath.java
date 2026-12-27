@@ -42,9 +42,17 @@ public final class DrinkMath {
         return Math.max(1, (int) Math.round(baseTicks * factor));
     }
 
-    /** Nutrition scales with volume, rounded up. */
-    public static int scaledNutrition(int baseNutrition, int volumeMl) {
-        return (int) Math.ceil(baseNutrition * (volumeMl / 500.0));
+    /**
+     * Nutrition granted when drinking a portion that leaves {@code volumeAfterMl} out of
+     * {@code volumeBeforeMl}. Using the difference of rounded cumulative values means four
+     * 125 ml sips give exactly as much food as drinking the whole bottle at once.
+     */
+    public static int scaledNutrition(int baseNutrition, int volumeBeforeMl, int volumeAfterMl) {
+        return cumulativeNutrition(baseNutrition, volumeBeforeMl) - cumulativeNutrition(baseNutrition, volumeAfterMl);
+    }
+
+    private static int cumulativeNutrition(int baseNutrition, int volumeMl) {
+        return (int) Math.ceil(baseNutrition * (Math.max(0, volumeMl) / 500.0));
     }
 
     /** Saturation scales with volume, not rounded. */

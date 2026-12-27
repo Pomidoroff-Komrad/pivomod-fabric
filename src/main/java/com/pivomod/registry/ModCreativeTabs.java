@@ -37,7 +37,11 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.ORANGE_LOG);
                 output.accept(ModItems.ORANGE_LEAVES);
                 output.accept(ModItems.MALT);
+                output.accept(ModItems.DARK_MALT);
+                output.accept(ModItems.ROASTED_MALT);
                 output.accept(ModItems.CRUSHED_MALT);
+                output.accept(ModItems.CRUSHED_DARK_MALT);
+                output.accept(ModItems.CRUSHED_ROASTED_MALT);
                 output.accept(ModItems.SPENT_GRAIN);
                 output.accept(ModItems.ALE_YEAST);
                 output.accept(ModItems.CORIANDER);
@@ -49,6 +53,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.THERMOMETER);
                 output.accept(ModItems.MASH_PADDLE);
                 output.accept(ModItems.BREWERS_BOOK);
+                output.accept(ModItems.HEAT_LAMP);
                 // Machines
                 output.accept(ModItems.MALTHOUSE);
                 output.accept(ModItems.MILL);

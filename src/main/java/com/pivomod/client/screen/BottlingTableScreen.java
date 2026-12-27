@@ -15,7 +15,7 @@ public class BottlingTableScreen extends MachineScreen<BottlingTableMenu> {
     protected void renderMachine(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
         int stage = menu.getData(BottlingTableBlockEntity.DATA_STAGE);
         int progress = menu.getData(BottlingTableBlockEntity.DATA_PROGRESS);
-        drawArrow(graphics, 54, 22, progress);
+        drawArrow(graphics, 53, 21, progress);
         drawStatus(graphics, Component.translatable("gui.pivomod.bottling_table.stage." + stage), progress);
     }
 }

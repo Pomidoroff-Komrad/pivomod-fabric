@@ -87,7 +87,7 @@ public class BottlingTableBlockEntity extends MachineBlockEntity {
     private void complete(ServerLevel level) {
         // The input stays in its saved slot until completion, including across world reloads.
         GreenBeerData batch = items.get(SLOT_GREEN_BEER_IN).getOrDefault(ModComponents.GREEN_BEER_DATA, GreenBeerData.EMPTY);
-        BeerStyle style = BeerStyles.resolve(batch.wort(), batch.spoiled(), batch.bottomFermentation());
+        BeerStyle style = BeerStyles.resolve(batch.wort(), batch.spoiled(), batch.bottomFermentation(), batch.orangeJuice());
         long readyAt = level.getGameTime() + CONDITION_TICKS;
         ItemStack out = new ItemStack(ModItems.BEER_BOTTLE, BOTTLES_PER_BATCH);
         AbstractBeerContainerItem.withBeer(out,

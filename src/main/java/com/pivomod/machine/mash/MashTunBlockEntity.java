@@ -1,9 +1,9 @@
 package com.pivomod.machine.mash;
 
-import com.pivomod.beer.BeerStyles;
 import com.pivomod.component.WortData;
 import com.pivomod.machine.MachineBlockEntity;
 import com.pivomod.machine.MachineFuels;
+import com.pivomod.machine.malthouse.MaltType;
 import com.pivomod.registry.ModBlockEntities;
 import com.pivomod.registry.ModComponents;
 import com.pivomod.registry.ModItems;
@@ -50,7 +50,8 @@ public class MashTunBlockEntity extends MachineBlockEntity {
     public static final float OPTIMAL_MAX = 67.0F;
     public static final float RANGE_MIN = 60.0F;
     public static final float RANGE_MAX = 70.0F;
-    public static final float SPOIL_TEMP = 75.0F;
+    /** Thermostat set point: in the middle of the optimal 62-67 °C range. */
+    public static final float HOLD_TEMP = 64.5F;
 
     public static final int DATA_TEMP = 0;
     public static final int DATA_STAGE = 1;
@@ -60,11 +61,18 @@ public class MashTunBlockEntity extends MachineBlockEntity {
     public static final int DATA_AMBIENT = 5;
     public static final int DATA_COUNT = 6;
 
-    public static final ThermalProfile PROFILE = new ThermalProfile(50.0F, 0.05F, 0.00003F, 100.0F);
+    /**
+     * The thermostat only fuels the heater while the tun is below {@link #HOLD_TEMP}, so the
+     * mash stays in the optimal range in any biome (ambient -25..55 °C) and does not burn fuel
+     * while waiting for the paddle or holding temperature. 90 °C above ambient still lets the
+     * coldest ambient (-25 °C) reach 64.5 °C.
+     */
+    public static final ThermalProfile PROFILE = new ThermalProfile(90.0F, 0.05F, 0.00003F, 100.0F);
 
     private int stage = STAGE_IDLE;
     private float conversion;
     private int lauterProgress;
+    private MaltType grainType = MaltType.PALE;
 
     public MashTunBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.MASH_TUN, pos, state, SIZE);
@@ -76,6 +84,7 @@ public class MashTunBlockEntity extends MachineBlockEntity {
             case STAGE_IDLE -> {
                 tickHeat(PROFILE, false);
                 if (canStart()) {
+                    grainType = MaltType.byCrushed(items.get(SLOT_MALT));
                     items.get(SLOT_MALT).shrink(1);
                     items.get(SLOT_WATER).shrink(1);
                     addToSlot(SLOT_BUCKET_OUT, new ItemStack(Items.BUCKET));
@@ -86,7 +95,7 @@ public class MashTunBlockEntity extends MachineBlockEntity {
                 }
             }
             case STAGE_HEATING -> {
-                tickHeat(PROFILE, true);
+                tickHeat(PROFILE, temperature < HOLD_TEMP);
                 setChanged();
                 if (temperature >= STRIKE_TEMP) {
                     stage = STAGE_READY;
@@ -94,7 +103,7 @@ public class MashTunBlockEntity extends MachineBlockEntity {
                 }
             }
             case STAGE_READY -> {
-                tickHeat(PROFILE, true);
+                tickHeat(PROFILE, temperature < HOLD_TEMP);
                 setChanged();
                 if (temperature < STRIKE_TEMP) {
                     stage = STAGE_HEATING;
@@ -102,7 +111,7 @@ public class MashTunBlockEntity extends MachineBlockEntity {
                 }
             }
             case STAGE_MASHING -> {
-                tickHeat(PROFILE, true);
+                tickHeat(PROFILE, temperature < HOLD_TEMP);
                 conversion = Math.min(TIME_MASH, conversion + conversionRate(temperature));
                 setChanged();
                 if (conversion >= TIME_MASH) {
@@ -123,7 +132,7 @@ public class MashTunBlockEntity extends MachineBlockEntity {
             case STAGE_OUTPUT -> {
                 tickHeat(PROFILE, false);
                 ItemStack wort = new ItemStack(ModItems.WORT_BUCKET);
-                wort.set(ModComponents.WORT_DATA, WortData.of(BeerStyles.GRAIN_PALE_MALT, 1));
+                wort.set(ModComponents.WORT_DATA, WortData.of(grainType.grainId(), 1));
                 ItemStack spentGrain = new ItemStack(ModItems.SPENT_GRAIN, 2);
                 if (canAccept(SLOT_WORT_OUT, wort) && canAccept(SLOT_SPENT_GRAIN_OUT, spentGrain)) {
                     addToSlot(SLOT_WORT_OUT, wort);
@@ -151,7 +160,7 @@ public class MashTunBlockEntity extends MachineBlockEntity {
     }
 
     private boolean canStart() {
-        return items.get(SLOT_MALT).is(ModItems.CRUSHED_MALT)
+        return MaltType.byCrushed(items.get(SLOT_MALT)) != null
                 && items.get(SLOT_WATER).is(Items.WATER_BUCKET)
                 && canAccept(SLOT_BUCKET_OUT, new ItemStack(Items.BUCKET));
     }
@@ -185,7 +194,7 @@ public class MashTunBlockEntity extends MachineBlockEntity {
     @Override
     protected boolean isValidForSlot(int slot, ItemStack stack) {
         return switch (slot) {
-            case SLOT_MALT -> stack.is(ModItems.CRUSHED_MALT);
+            case SLOT_MALT -> MaltType.byCrushed(stack) != null;
             case SLOT_WATER -> stack.is(Items.WATER_BUCKET);
             case SLOT_FUEL -> MachineFuels.isValidFuel(stack);
             default -> false;
@@ -247,11 +256,20 @@ public class MashTunBlockEntity extends MachineBlockEntity {
         this.burnTimeTotal = burnTime;
     }
 
+    public MaltType getGrainType() {
+        return grainType;
+    }
+
+    public void setGrainTypeForTest(MaltType grainType) {
+        this.grainType = grainType;
+    }
+
     @Override
     protected void saveMachine(CompoundTag tag, HolderLookup.Provider registries) {
         tag.putInt("Stage", stage);
         tag.putFloat("Conversion", conversion);
         tag.putInt("LauterProgress", lauterProgress);
+        tag.putString("Grain", grainType.key);
     }
 
     @Override
@@ -259,6 +277,7 @@ public class MashTunBlockEntity extends MachineBlockEntity {
         stage = tag.getInt("Stage");
         conversion = tag.getFloat("Conversion");
         lauterProgress = tag.getInt("LauterProgress");
+        grainType = MaltType.byName(tag.getString("Grain"));
     }
 
     @Override

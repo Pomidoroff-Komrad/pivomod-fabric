@@ -5,23 +5,32 @@ public final class JeiRecipes {
     private JeiRecipes() {
     }
 
-    public record MaltingRecipe(int barleyCount) {
+    public record MaltingRecipe(int barleyCount, String malt) {
         public int maltCount() {
             return barleyCount;
         }
     }
 
-    public record MashingRecipe() {
+    /** Mashing recipe variant: which crushed malt goes into the tun. */
+    public record MashingRecipe(String malt) {
     }
 
-    /** Boiling recipe variant: hops are optional and a spice may be added. */
-    public record BoilingRecipe(boolean hops, String spice) {
+    /**
+     * Boiling recipe variant: hop cones (0..3), grain kind (pale/roasted) and optional spice id.
+     */
+    public record BoilingRecipe(int hops, String grain, String spice) {
     }
 
-    public record FermentingRecipe(boolean bottom) {
+    /** Fermenting recipe variant: fermentation mode, optional orange juice and hop cone count (2 or 3). */
+    public record FermentingRecipe(boolean bottom, boolean juice, int hops) {
     }
 
-    /** pouring == false: bottling table; pouring == true: bottle -> two glasses. */
-    public record BottlingRecipe(boolean pouring, boolean bottom) {
+    /**
+     * Bottling and pouring recipe variant.
+     * pouring == false: bottling table, green beer + sugar + 2 empty bottles;
+     * pouring == true: crafting table / hand, one ready bottle + 2 empty glasses.
+     * juice selects the Orange Beer sample; bottom selects lager instead of ale.
+     */
+    public record BottlingRecipe(boolean pouring, boolean bottom, boolean juice) {
     }
 }

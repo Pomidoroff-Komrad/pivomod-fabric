@@ -4,9 +4,11 @@ import com.pivomod.beer.BeerSpices;
 import com.pivomod.beer.BeerStyle;
 import com.pivomod.beer.BeerStyles;
 import com.pivomod.component.BeerData;
+import com.pivomod.drink.DrinkMath;
 import com.pivomod.registry.ModComponents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -77,6 +79,10 @@ public abstract class AbstractBeerContainerItem extends Item {
             return;
         }
         tooltip.add(statsLine(style, spiceId));
+        if (!style.bonusEffects().isEmpty()) {
+            tooltip.add(effectsLine(style, data.volumeMl()).copy().withStyle(
+                    style.id().equals(BeerStyles.SPOILED_ID) ? ChatFormatting.RED : ChatFormatting.GREEN));
+        }
         BeerSpices.Spice spice = BeerSpices.get(spiceId);
         if (spice != null && !style.id().equals(BeerStyles.SPOILED_ID)) {
             tooltip.add(Component.translatable("tooltip.pivomod.spice_used", spice.displayName()).withStyle(ChatFormatting.GOLD));
@@ -103,6 +109,36 @@ public abstract class AbstractBeerContainerItem extends Item {
         return Component.translatable("tooltip.pivomod.stats",
                 String.format(Locale.ROOT, "%.1f", style.abv()), style.ibu(), BeerStyles.srm(style, spiceId))
                 .withStyle(ChatFormatting.GRAY);
+    }
+
+    /**
+     * Bonus effects of a style with the durations actually granted by {@code volumeMl} millilitres
+     * (without chugging), e.g. "Speed 30 s, Haste 25 s". Empty component when there are none.
+     */
+    public static Component effectsLine(BeerStyle style, int volumeMl) {
+        if (style.bonusEffects().isEmpty()) {
+            return Component.empty();
+        }
+        MutableComponent list = Component.empty();
+        boolean first = true;
+        for (BeerStyle.BonusEffect bonus : style.bonusEffects()) {
+            if (!first) {
+                list.append(Component.literal(", "));
+            }
+            first = false;
+            int ticks = DrinkMath.scaledDuration(bonus.durationTicks(), volumeMl, false);
+            list.append(Component.translatable("tooltip.pivomod.effect_entry",
+                    bonus.effect().value().getDisplayName(), secondsText(ticks)));
+        }
+        return Component.translatable("tooltip.pivomod.effects", list);
+    }
+
+    /** Whole seconds as "20", fractional ones as "12.5" (locale-independent decimal point). */
+    public static String secondsText(int ticks) {
+        if (ticks % 20 == 0) {
+            return Integer.toString(ticks / 20);
+        }
+        return String.format(Locale.ROOT, "%.1f", ticks / 20.0);
     }
 
     /**
