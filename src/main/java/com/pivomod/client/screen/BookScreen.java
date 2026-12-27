@@ -14,7 +14,7 @@ import com.pivomod.registry.ModComponents;
 import com.pivomod.tutorial.TutorialSteps;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.MultiLineEditBox;
 import net.minecraft.client.gui.components.Renderable;
@@ -49,7 +49,7 @@ public class BookScreen extends Screen {
     private static final int LINE = 11;
     private static final int ROW_H = 17;
     private static final int CONTENT_BOTTOM = 206;
-    private static final int BUTTON_Y = 212;
+    private static final int BUTTON_Y = 209;
     private static final int BUTTON_H = 14;
     /** Width of the hand-drawn "→" arrow cell in icon rows. */
     private static final int ARROW_W = 12;
@@ -58,7 +58,9 @@ public class BookScreen extends Screen {
     /** Zero-based page of the selected entry: 0 = summary page, 1+ = extra "in detail" pages. */
     private int page;
     private boolean initialised;
+    private boolean recipesTab;
     private boolean editing;
+    private BookNotes frameNotes = BookNotes.EMPTY;
     private EditBox titleBox;
     private MultiLineEditBox notesBox;
     private int leftPos;
@@ -92,11 +94,12 @@ public class BookScreen extends Screen {
             notesBox.setValue(notes.notes(selectedId));
             addRenderableWidget(notesBox);
 
-            addRenderableWidget(new BookButton(leftPos + RIGHT_X, topPos + 172, 48, BUTTON_H,
+            // 60 px wide: fits the Russian "Сохранить" (54 px) and "Очистить" (48 px) labels.
+            addRenderableWidget(new BookButton(leftPos + RIGHT_X, topPos + 172, 60, BUTTON_H,
                     Component.translatable("gui.pivomod.book.save"), this::saveNotes));
-            addRenderableWidget(new BookButton(leftPos + RIGHT_X + 52, topPos + 172, 48, BUTTON_H,
+            addRenderableWidget(new BookButton(leftPos + RIGHT_X + 64, topPos + 172, 60, BUTTON_H,
                     Component.translatable("gui.pivomod.book.clear"), this::clearEditors));
-            addRenderableWidget(new BookButton(leftPos + RIGHT_X, topPos + 188, 48, BUTTON_H,
+            addRenderableWidget(new BookButton(leftPos + RIGHT_X, topPos + 188, 60, BUTTON_H,
                     Component.translatable("gui.pivomod.book.cancel"), this::cancelEditing));
             setFocused(titleBox);
             return;
@@ -111,16 +114,19 @@ public class BookScreen extends Screen {
             }
         }
 
-        // Table of contents: tutorial chapters, then recipes (matches renderContents spacing).
-        int y = topPos + TOP + 15 + 11;
-        for (String id : BookEntries.GUIDES) {
-            addRenderableWidget(new EntryWidget(id, leftPos + LEFT_X - 2, y - 2, LEFT_W + 2, 11));
-            y += LINE;
-        }
-        y += 5 + 11;
-        for (String id : BookEntries.recipeIds()) {
-            addRenderableWidget(new EntryWidget(id, leftPos + LEFT_X - 2, y - 2, LEFT_W + 2, 11));
-            y += LINE;
+        // Left page: two tabs (guides / recipes), each with a full-width list of entries.
+        recipesTab = BookEntries.isRecipe(selectedId);
+        int tabY = topPos + TOP + 13;
+        int tabW = LEFT_W / 2 - 2;
+        addRenderableWidget(new TabWidget(leftPos + LEFT_X - 2, tabY, tabW, 12,
+                Component.translatable("gui.pivomod.book.section_guide"), false));
+        addRenderableWidget(new TabWidget(leftPos + LEFT_X + LEFT_W / 2, tabY, tabW, 12,
+                Component.translatable("gui.pivomod.book.section_recipes"), true));
+        java.util.List<String> entries = recipesTab ? BookEntries.recipeIds() : BookEntries.GUIDES;
+        int entryY = topPos + TOP + 31;
+        for (String id : entries) {
+            addRenderableWidget(new EntryWidget(id, leftPos + LEFT_X - 2, entryY - 2, LEFT_W + 2, 11));
+            entryY += LINE;
         }
         int pages = BookEntries.pageCount(selectedId);
         if (page >= pages) {
@@ -203,7 +209,10 @@ public class BookScreen extends Screen {
         // Explicit texture size: the 6-argument blit assumes a 256x256 sheet and would stretch the book.
         graphics.blit(TEXTURE, leftPos, topPos, 0.0F, 0.0F, BOOK_W, BOOK_H, BOOK_W, BOOK_H);
         BookNotes notes = currentNotes();
-        renderContents(graphics, notes);
+        frameNotes = notes;
+        if (!editing) {
+            renderContents(graphics, notes);
+        }
         if (page > 0 && !editing) {
             renderExtraPage(graphics);
         } else {
@@ -230,12 +239,22 @@ public class BookScreen extends Screen {
         Component header = Component.translatable("gui.pivomod.book.contents");
         graphics.drawString(font, header, x, y, 0x2E1D0E, false);
         graphics.fill(x, y + 10, x + font.width(header), y + 11, 0x557A5A2E);
-        y += 15;
-        graphics.drawString(font, Component.translatable("gui.pivomod.book.section_guide"), x, y, 0x7A3B2E, false);
-        y += 11;
-        y += LINE * BookEntries.GUIDES.size();
-        y += 5;
-        graphics.drawString(font, Component.translatable("gui.pivomod.book.section_recipes"), x, y, 0x7A3B2E, false);
+        // subtle separator under the tab strip
+        int lineY = topPos + TOP + 26;
+        graphics.fill(x, lineY, x + LEFT_W, lineY + 1, 0x337A5A2E);
+    }
+
+    private void switchTab(boolean recipes) {
+        if (recipesTab == recipes || editing) {
+            return;
+        }
+        recipesTab = recipes;
+        java.util.List<String> entries = recipes ? BookEntries.recipeIds() : BookEntries.GUIDES;
+        if (!entries.contains(selectedId) && !entries.isEmpty()) {
+            selectedId = entries.get(0);
+        }
+        page = 0;
+        rebuildWidgets();
     }
 
     private void renderEntry(GuiGraphics graphics, BookNotes notes) {
@@ -497,20 +516,32 @@ public class BookScreen extends Screen {
         }
     }
 
-    /** Draws wrapped lines, clipping to maxLines and marking clipped text with an ellipsis. */
+    /** Draws wrapped lines, clipping to maxLines and marking clipped text with an ellipsis inside the width. */
     private void drawClipped(GuiGraphics graphics, List<FormattedCharSequence> lines, int x, int y, int maxLines, int color) {
-        if (maxLines <= 0) {
+        if (maxLines <= 0 || lines.isEmpty()) {
             return;
         }
         boolean clipped = lines.size() > maxLines;
-        int draw = Math.min(lines.size(), maxLines);
-        for (int i = 0; i < draw; i++) {
+        if (!clipped) {
+            for (FormattedCharSequence line : lines) {
+                graphics.drawString(font, line, x, y, color, false);
+                y += 10;
+            }
+            return;
+        }
+        int fullLines = Math.max(0, maxLines - 1);
+        for (int i = 0; i < fullLines; i++) {
             graphics.drawString(font, lines.get(i), x, y, color, false);
             y += 10;
         }
-        if (clipped && draw > 0) {
-            graphics.drawString(font, "...", x + RIGHT_W - 11, y - 10, color, false);
-        }
+        StringBuilder text = new StringBuilder();
+        lines.get(maxLines - 1).accept((index, style, codePoint) -> {
+            text.appendCodePoint(codePoint);
+            return true;
+        });
+        String ellipsis = "...";
+        String tail = font.plainSubstrByWidth(text.toString(), RIGHT_W - font.width(ellipsis) - 1) + ellipsis;
+        graphics.drawString(font, tail, x, y, color, false);
     }
 
     @Override
@@ -519,7 +550,7 @@ public class BookScreen extends Screen {
             cancelEditing();
             return true;
         }
-        if (!editing && BookEntries.pageCount(selectedId) > 1) {
+        if (!editing && getFocused() == null && BookEntries.pageCount(selectedId) > 1) {
             if (keyCode == 263) {  // left arrow: previous page
                 turnPage(-1);
                 return true;
@@ -534,8 +565,42 @@ public class BookScreen extends Screen {
 
     // ------------------------------------------------------------------ widgets
 
+    /** Tab of the left page: switches between the tutorial chapters and the recipe list. */
+    private final class TabWidget extends AbstractButton {
+        private final boolean recipes;
+
+        TabWidget(int x, int y, int width, int height, Component label, boolean recipes) {
+            super(x, y, width, height, label);
+            this.recipes = recipes;
+        }
+
+        @Override
+        protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+            boolean selected = recipesTab == recipes;
+            if (selected) {
+                graphics.fill(getX(), getY(), getX() + width, getY() + height, 0x557A5A2E);
+                graphics.fill(getX(), getY() + height - 2, getX() + width, getY() + height, 0xAA7A3B2E);
+            } else if (isHoveredOrFocused()) {
+                graphics.fill(getX(), getY(), getX() + width, getY() + height, 0x2A7A5A2E);
+            }
+            int color = selected ? 0x2E1D0E : 0x6B5B48;
+            graphics.drawString(font, getMessage(), getX() + (width - font.width(getMessage())) / 2,
+                    getY() + 2, color, false);
+        }
+
+        @Override
+        public void onPress() {
+            switchTab(recipes);
+        }
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput output) {
+            defaultButtonNarrationText(output);
+        }
+    }
+
     /** A clickable row of the table of contents: highlight + title (custom title when set) + progress mark. */
-    private final class EntryWidget extends AbstractWidget {
+    private final class EntryWidget extends AbstractButton {
         private final String entryId;
 
         EntryWidget(String entryId, int x, int y, int width, int height) {
@@ -551,11 +616,14 @@ public class BookScreen extends Screen {
             } else if (isHoveredOrFocused()) {
                 graphics.fill(getX(), getY(), getX() + width, getY() + height, 0x2A7A5A2E);
             }
-            BookNotes notes = currentNotes();
-            String custom = notes.title(entryId);
+            // Notes are fetched once per frame in render(), not once per entry.
+            String custom = frameNotes.title(entryId);
             String text = custom.isEmpty() ? Component.translatable(BookEntries.defaultTitleKey(entryId)).getString() : custom;
             boolean hasTasks = !TutorialSteps.stepsOf(entryId).isEmpty();
-            text = font.plainSubstrByWidth(text, hasTasks ? LEFT_W - 15 : LEFT_W - 6);
+            int maxText = hasTasks ? LEFT_W - 15 : LEFT_W - 6;
+            if (font.width(text) > maxText) {
+                text = font.plainSubstrByWidth(text, maxText - font.width("...")) + "...";
+            }
             int color = selected ? 0x1A1208 : (custom.isEmpty() ? 0x4A3A28 : 0x1E4D8C);
             graphics.drawString(font, text, getX() + 4, getY() + 2, color, false);
             if (hasTasks) {
@@ -570,7 +638,7 @@ public class BookScreen extends Screen {
         }
 
         @Override
-        public void onClick(double mouseX, double mouseY) {
+        public void onPress() {
             if (!entryId.equals(selectedId)) {
                 selectedId = entryId;
                 page = 0;
@@ -585,7 +653,7 @@ public class BookScreen extends Screen {
     }
 
     /** A brown page-styled button: the only action widgets of the book. */
-    private final class BookButton extends AbstractWidget {
+    private final class BookButton extends AbstractButton {
         private final Runnable action;
 
         BookButton(int x, int y, int width, int height, Component label, Runnable action) {
@@ -602,11 +670,12 @@ public class BookScreen extends Screen {
             graphics.fill(getX(), getY() + height - 1, getX() + width, getY() + height, 0xFF6B4E2B);
             graphics.fill(getX(), getY(), getX() + 1, getY() + height, 0xFF6B4E2B);
             graphics.fill(getX() + width - 1, getY(), getX() + width, getY() + height, 0xFF6B4E2B);
-            graphics.drawCenteredString(font, getMessage(), getX() + width / 2, getY() + (height - 8) / 2, 0xFFFFF2D5);
+            graphics.drawString(font, getMessage(), getX() + (width - font.width(getMessage())) / 2,
+                    getY() + (height - 8) / 2, 0xFFFFF2D5, false);
         }
 
         @Override
-        public void onClick(double mouseX, double mouseY) {
+        public void onPress() {
             action.run();
         }
 

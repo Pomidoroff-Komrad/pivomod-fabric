@@ -17,13 +17,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Base screen of all machines: background texture, progress arrow, fuel flame and the
- * status line. Subclasses add machine-specific widgets (thermometer, etc.).
+ * Base screen of all machines: warm parchment background, progress arrow, fuel flame and the
+ * status line. Subclasses add machine-specific widgets (thermometer, mode buttons, previews).
  *
  * <p>Every machine slot has a short caption right under it; hovering a machine slot shows its
  * full name and explanation, and hovering items in the player inventory shows the usual item
  * tooltip. To the right of the machine window a paper note lists what to do, step by step.
- * Empty slots stay empty (no fake item icons).
  */
 public abstract class MachineScreen<M extends MachineMenu> extends AbstractContainerScreen<M> {
     protected static final ResourceLocation ARROW = Pivomod.id("textures/gui/progress_arrow.png");
@@ -41,9 +40,12 @@ public abstract class MachineScreen<M extends MachineMenu> extends AbstractConta
     private static final int NOTE_BODY_Y = 22;
     private static final int NOTE_LINE = 9;
     private static final int NOTE_TEXT_WIDTH = 106;
-    private static final int NOTE_MAX_LINES = 15;
+    /** The note paper has 21 ruled lines of 9 px; the last one sits at y = 202. */
+    private static final int NOTE_MAX_LINES = 21;
     /** Width of a slot caption column: 2 lines fit between the slot columns. */
     private static final int SLOT_LABEL_WIDTH = 64;
+    protected static final int TITLE_COLOR = 0x4A2F17;
+    protected static final int LABEL_COLOR = 0x4A3520;
     private final ResourceLocation background;
     private final String noteKey;
 
@@ -76,7 +78,7 @@ public abstract class MachineScreen<M extends MachineMenu> extends AbstractConta
     }
 
     /** Short captions under every machine slot, wrapped to at most two centred lines. */
-    private void renderSlotLabels(GuiGraphics graphics) {
+    protected void renderSlotLabels(GuiGraphics graphics) {
         int count = Math.min(menu.machineSlotCount(), menu.slots.size());
         for (int i = 0; i < count; i++) {
             Slot slot = menu.getSlot(i);
@@ -91,7 +93,7 @@ public abstract class MachineScreen<M extends MachineMenu> extends AbstractConta
             int centerX = leftPos + slot.x + 8;
             int y = topPos + slot.y + 20;
             for (FormattedCharSequence line : lines) {
-                graphics.drawString(font, line, centerX - font.width(line) / 2, y, 0x3B3B3B, false);
+                graphics.drawString(font, line, centerX - font.width(line) / 2, y, LABEL_COLOR, false);
                 y += 9;
             }
         }
@@ -101,7 +103,6 @@ public abstract class MachineScreen<M extends MachineMenu> extends AbstractConta
     private void renderNote(GuiGraphics graphics) {
         int nx = leftPos + NOTE_X;
         int ny = topPos + NOTE_Y;
-        // soft drop shadow and the paper sheet itself
         graphics.fill(nx + 2, ny + 3, nx + NOTE_W + 2, ny + NOTE_H + 3, 0x50000000);
         graphics.fill(nx + 1, ny + 1, nx + NOTE_W + 1, ny + NOTE_H + 1, 0x30000000);
         graphics.blit(NOTE, nx, ny, 0.0F, 0.0F, NOTE_W, NOTE_H, NOTE_W, NOTE_H);
@@ -154,6 +155,18 @@ public abstract class MachineScreen<M extends MachineMenu> extends AbstractConta
         }
     }
 
+    /** Draws a slim rounded progress bar with a copper frame (permille 0..1000). */
+    protected void drawProgressBar(GuiGraphics graphics, int x, int y, int width, int height, int permille, int fillColor) {
+        int p = Mth.clamp(permille, 0, 1000);
+        graphics.fill(leftPos + x - 1, topPos + y - 1, leftPos + x + width + 1, topPos + y + height + 1, 0xFF5B3A1B);
+        graphics.fill(leftPos + x, topPos + y, leftPos + x + width, topPos + y + height, 0xFFD8C5A3);
+        int filled = p * width / 1000;
+        if (filled > 0) {
+            graphics.fill(leftPos + x, topPos + y, leftPos + x + filled, topPos + y + height, 0xFF000000 | fillColor);
+            graphics.fill(leftPos + x, topPos + y, leftPos + x + filled, topPos + y + 1, 0x55FFFFFF);
+        }
+    }
+
     /** Draws the burning flame (14x14) scaled by remaining fuel. */
     protected void drawFlame(GuiGraphics graphics, int x, int y, int burnTime, int burnTimeTotal) {
         if (burnTime <= 0 || burnTimeTotal <= 0) {
@@ -164,15 +177,9 @@ public abstract class MachineScreen<M extends MachineMenu> extends AbstractConta
     }
 
     protected void drawStatus(GuiGraphics graphics, Component label, int permille) {
-        drawStatus(graphics, label, permille, 0x3F3F3F);
+        drawStatus(graphics, label, permille, 0x3F3528);
     }
 
-    /**
-     * Status line in the gap between the slot captions and the player inventory, centred across
-     * the machine panel. The vanilla "Inventory" label is not drawn on machine screens
-     * ({@link #renderLabels}), so long status labels such as "Готов к затиранию 50%" fit without
-     * running into it or into the thermometer.
-     */
     protected void drawStatus(GuiGraphics graphics, Component label, int permille, int color) {
         Component text = label;
         if (permille > 0 && permille < 1000) {
@@ -182,10 +189,18 @@ public abstract class MachineScreen<M extends MachineMenu> extends AbstractConta
         graphics.drawString(font, text, leftPos + PANEL_W / 2 - font.width(text) / 2, topPos + 128, color, false);
     }
 
-    /** Machine title only: the row of the vanilla inventory heading carries the status line instead. */
+    /** Draws a compact colour swatch; returns the x coordinate right after it. */
+    protected int drawSwatch(GuiGraphics graphics, int x, int y, int rgb) {
+        graphics.fill(x, y, x + 8, y + 8, 0xFF3F2A12);
+        graphics.fill(x + 1, y + 1, x + 7, y + 7, 0xFF000000 | (rgb & 0xFFFFFF));
+        return x + 11;
+    }
+
+    /** Machine title centred in the parchment header. */
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-        graphics.drawString(this.font, this.title, this.titleLabelX, this.titleLabelY, 0x404040, false);
+        graphics.drawString(this.font, this.title,
+                (PANEL_W - this.font.width(this.title)) / 2, 5, TITLE_COLOR, false);
     }
 
     /** Background colour of the HUD temperature pill for a given temperature. */

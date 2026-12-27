@@ -1,8 +1,8 @@
 package com.pivomod.machine.mill;
 
 import com.pivomod.machine.MachineBlockEntity;
+import com.pivomod.machine.malthouse.MaltType;
 import com.pivomod.registry.ModBlockEntities;
-import com.pivomod.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -14,7 +14,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Malt mill: 1 malt -> 1 crushed malt in 60 ticks, no fuel. */
+/** Malt mill: 1 malt (light, dark or roasted) -> 1 matching crushed malt in 60 ticks, no fuel. */
 public class MillBlockEntity extends MachineBlockEntity {
     public static final int SLOT_INPUT = 0;
     public static final int SLOT_OUTPUT = 1;
@@ -35,18 +35,23 @@ public class MillBlockEntity extends MachineBlockEntity {
         super(ModBlockEntities.MILL, pos, state, SIZE);
     }
 
+    private ItemStack currentResult() {
+        MaltType type = MaltType.byMalt(items.get(SLOT_INPUT));
+        return type == null ? ItemStack.EMPTY : new ItemStack(type.crushedItem());
+    }
+
     @Override
     protected void tickMachine(ServerLevel level, BlockPos pos, BlockState state) {
-        ItemStack result = new ItemStack(ModItems.CRUSHED_MALT);
+        ItemStack result = currentResult();
         if (stage == STAGE_IDLE) {
-            if (items.get(SLOT_INPUT).is(ModItems.MALT) && canAccept(SLOT_OUTPUT, result)) {
+            if (!result.isEmpty() && canAccept(SLOT_OUTPUT, result)) {
                 stage = STAGE_WORKING;
                 progress = 0;
                 setChanged();
             }
             return;
         }
-        if (!items.get(SLOT_INPUT).is(ModItems.MALT) || !canAccept(SLOT_OUTPUT, result)) {
+        if (result.isEmpty() || !canAccept(SLOT_OUTPUT, result)) {
             stage = STAGE_IDLE;
             progress = 0;
             setChanged();
@@ -75,7 +80,7 @@ public class MillBlockEntity extends MachineBlockEntity {
 
     @Override
     protected boolean isValidForSlot(int slot, ItemStack stack) {
-        return slot == SLOT_INPUT && stack.is(ModItems.MALT);
+        return slot == SLOT_INPUT && MaltType.byMalt(stack) != null;
     }
 
     @Override

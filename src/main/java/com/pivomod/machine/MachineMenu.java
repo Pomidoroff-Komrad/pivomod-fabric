@@ -58,7 +58,10 @@ public abstract class MachineMenu extends AbstractContainerMenu {
      */
     protected void addMachineSlot(int index, int x, int y, String hintKey) {
         this.addSlot(new MachineSlot(container, index, x + 1, y + 1));
-        this.slotHints.put(index, new SlotHint(
+        // Hints are looked up by menu slot index (menu.getSlot(i) / hoveredSlot.index), which
+        // may differ from the container index when slots are added in a visual order (fermenter).
+        int menuIndex = this.slots.size() - 1;
+        this.slotHints.put(menuIndex, new SlotHint(
                 Component.translatable("gui.pivomod.slot." + hintKey + ".name"),
                 Component.translatable("gui.pivomod.slot." + hintKey + ".desc"),
                 Component.translatable("gui.pivomod.slot." + hintKey + ".label")));

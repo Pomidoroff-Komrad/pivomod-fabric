@@ -7,6 +7,7 @@ import com.pivomod.registry.ModBlocks;
 import com.pivomod.registry.ModComponents;
 import com.pivomod.registry.ModCreativeTabs;
 import com.pivomod.registry.ModEffects;
+import com.pivomod.registry.ModFeatures;
 import com.pivomod.registry.ModItems;
 import com.pivomod.registry.ModMenus;
 import com.pivomod.registry.ModRecipes;
@@ -39,12 +40,13 @@ public class Pivomod implements ModInitializer {
         ModMenus.register();
         ModEffects.register();
         ModRecipes.register();
+        ModFeatures.register();
         ModAttachments.register();
         ModCreativeTabs.register();
         ModNetwork.register();
-        for (String crop : new String[]{"wild_hops", "wild_barley"}) {
-            BiomeModifications.addFeature(BiomeSelectors.tag(TagKey.create(Registries.BIOME, id("has_" + crop))),
-                    GenerationStep.Decoration.VEGETAL_DECORATION, ResourceKey.create(Registries.PLACED_FEATURE, id(crop)));
+        for (String feature : new String[]{"wild_hops", "wild_barley", "orange_tree"}) {
+            BiomeModifications.addFeature(BiomeSelectors.tag(TagKey.create(Registries.BIOME, id("has_" + feature))),
+                    GenerationStep.Decoration.VEGETAL_DECORATION, ResourceKey.create(Registries.PLACED_FEATURE, id(feature)));
         }
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             for (var player : server.getPlayerList().getPlayers()) {

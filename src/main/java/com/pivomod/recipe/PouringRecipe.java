@@ -1,6 +1,7 @@
 package com.pivomod.recipe;
 
 import com.pivomod.component.BeerData;
+import com.pivomod.item.AbstractBeerContainerItem;
 import com.pivomod.registry.ModComponents;
 import com.pivomod.registry.ModItems;
 import com.pivomod.registry.ModRecipes;
@@ -23,18 +24,18 @@ public class PouringRecipe extends CustomRecipe {
         super(category);
     }
 
-    private static boolean isFullReadyBottle(ItemStack stack) {
+    private static boolean isFullBottle(ItemStack stack) {
         if (!stack.is(ModItems.BEER_BOTTLE) || stack.getCount() != 1) {
             return false;
         }
         BeerData data = stack.get(ModComponents.BEER_DATA);
-        return data != null && data.readyAt() == 0L && data.volumeMl() == BeerData.BOTTLE_VOLUME;
+        return data != null && data.volumeMl() == BeerData.BOTTLE_VOLUME;
     }
 
     private static ItemStack findBottle(CraftingInput input) {
         for (int i = 0; i < input.size(); i++) {
             ItemStack stack = input.getItem(i);
-            if (isFullReadyBottle(stack)) {
+            if (isFullBottle(stack)) {
                 return stack;
             }
         }
@@ -45,6 +46,7 @@ public class PouringRecipe extends CustomRecipe {
     public boolean matches(CraftingInput input, Level level) {
         ItemStack bottle = ItemStack.EMPTY;
         int glasses = 0;
+        long gameTime = level.getGameTime();
         for (int i = 0; i < input.size(); i++) {
             ItemStack stack = input.getItem(i);
             if (stack.isEmpty()) {
@@ -52,8 +54,10 @@ public class PouringRecipe extends CustomRecipe {
             }
             if (stack.is(ModItems.EMPTY_GLASS) && stack.getCount() == 1) {
                 glasses++;
-            } else if (isFullReadyBottle(stack)) {
-                if (!bottle.isEmpty()) {
+            } else if (isFullBottle(stack)) {
+                // A bottle that has conditioned long enough counts as ready even if it sat in a
+                // chest and never ran the inventory tick that rewrites readyAt to zero.
+                if (!stack.get(ModComponents.BEER_DATA).isReady(gameTime) || !bottle.isEmpty()) {
                     return false;
                 }
                 bottle = stack;
@@ -72,7 +76,8 @@ public class PouringRecipe extends CustomRecipe {
         }
         BeerData data = bottle.get(ModComponents.BEER_DATA);
         ItemStack glass = new ItemStack(ModItems.BEER_GLASS);
-        glass.set(ModComponents.BEER_DATA, BeerData.glass(data.style()));
+        AbstractBeerContainerItem.withBeer(glass, BeerData.glass(data.style()),
+                AbstractBeerContainerItem.spiceOf(bottle));
         return glass;
     }
 
@@ -90,12 +95,13 @@ public class PouringRecipe extends CustomRecipe {
             if (stack.isEmpty()) {
                 continue;
             }
-            if (isFullReadyBottle(stack)) {
+            if (isFullBottle(stack)) {
                 remaining.set(i, new ItemStack(ModItems.EMPTY_BOTTLE));
             } else if (stack.is(ModItems.EMPTY_GLASS) && !glassReturned) {
                 glassReturned = true;
                 ItemStack secondGlass = new ItemStack(ModItems.BEER_GLASS);
-                secondGlass.set(ModComponents.BEER_DATA, BeerData.glass(data.style()));
+                AbstractBeerContainerItem.withBeer(secondGlass, BeerData.glass(data.style()),
+                        AbstractBeerContainerItem.spiceOf(bottle));
                 remaining.set(i, secondGlass);
             }
         }

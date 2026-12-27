@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "pivomod:block/orange_log"
+    },
+    "axis=z": {
+      "model": "pivomod:block/orange_log_horizontal",
+      "x": 90
+    },
+    "axis=x": {
+      "model": "pivomod:block/orange_log_horizontal",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

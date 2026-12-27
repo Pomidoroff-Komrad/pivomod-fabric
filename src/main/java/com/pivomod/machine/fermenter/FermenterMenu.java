@@ -14,6 +14,7 @@ public class FermenterMenu extends MachineMenu {
     public static final int START = 0;
     public static final int BOTTOM_X = 25, BOTTOM_Y = 74;
     public static final int TOP_X = 25, TOP_Y = 20;
+    public static final int JUICE_X = 87, JUICE_Y = 20;
     public static final int BUCKET_X = 149, BUCKET_Y = 74;
     public static final int GREEN_X = 149, GREEN_Y = 20;
     public static final int YEAST_OUT_X = 87, YEAST_OUT_Y = 74;
@@ -22,6 +23,7 @@ public class FermenterMenu extends MachineMenu {
         super(ModMenus.FERMENTER, containerId, container, data);
         this.addMachineSlot(FermenterBlockEntity.SLOT_BOTTOM, BOTTOM_X, BOTTOM_Y, "fermenter.bottom");
         this.addMachineSlot(FermenterBlockEntity.SLOT_TOP, TOP_X, TOP_Y, "fermenter.top");
+        this.addMachineSlot(FermenterBlockEntity.SLOT_JUICE, JUICE_X, JUICE_Y, "fermenter.juice");
         this.addMachineSlot(FermenterBlockEntity.SLOT_BUCKET_OUT, BUCKET_X, BUCKET_Y, "bucket");
         this.addMachineSlot(FermenterBlockEntity.SLOT_GREEN_BEER_OUT, GREEN_X, GREEN_Y, "fermenter.green");
         this.addMachineSlot(FermenterBlockEntity.SLOT_YEAST_OUT, YEAST_OUT_X, YEAST_OUT_Y, "fermenter.yeast_out");
@@ -40,6 +42,6 @@ public class FermenterMenu extends MachineMenu {
     @Override
     public boolean clickMenuButton(Player player, int id) {
         return id == START && stillValid(player) && container instanceof FermenterBlockEntity fermenter
-                && fermenter.startBatch();
+                && fermenter.startBatch(player);
     }
 }

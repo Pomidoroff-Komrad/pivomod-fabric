@@ -2,16 +2,21 @@ package com.pivomod.gametest;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.placement.HeightmapPlacement;
 import com.pivomod.Pivomod;
+import com.pivomod.beer.BeerSpices;
+import com.pivomod.beer.BeerStyle;
 import com.pivomod.beer.BeerStyles;
+import com.pivomod.block.HeatLampBlock;
 import com.pivomod.component.BeerData;
 import com.pivomod.component.GreenBeerData;
 import com.pivomod.component.HoppedWortData;
 import com.pivomod.component.WortData;
 import com.pivomod.drink.DrinkMath;
+import com.pivomod.item.AbstractBeerContainerItem;
 import com.pivomod.item.BeerBottleItem;
 import com.pivomod.machine.MachineBlock;
 import com.pivomod.machine.MachineBlockEntity;
@@ -19,31 +24,45 @@ import com.pivomod.machine.MachineFuels;
 import com.pivomod.machine.bottling.BottlingTableBlockEntity;
 import com.pivomod.machine.fermenter.Fermentation;
 import com.pivomod.machine.fermenter.FermenterBlockEntity;
+import com.pivomod.machine.fermenter.FermenterMenu;
 import com.pivomod.machine.kettle.KettleBlockEntity;
+import com.pivomod.machine.malthouse.MaltType;
 import com.pivomod.machine.malthouse.MalthouseBlockEntity;
 import com.pivomod.machine.mash.MashTunBlockEntity;
 import com.pivomod.machine.mill.MillBlockEntity;
+import com.pivomod.recipe.OrangeJuiceRecipe;
 import com.pivomod.recipe.PouringRecipe;
+import com.pivomod.recipe.RadlerRecipe;
 import com.pivomod.registry.ModBlocks;
 import com.pivomod.registry.ModComponents;
 import com.pivomod.registry.ModItems;
 import com.pivomod.temp.TemperatureSystem;
 import com.pivomod.tutorial.TutorialEvents;
+import com.pivomod.tutorial.TutorialState;
 import com.pivomod.tutorial.TutorialSteps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.phys.AABB;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -166,6 +185,53 @@ public class PivomodGameTests implements net.fabricmc.fabric.api.gametest.v1.Fab
         helper.succeed();
     }
 
+    @GameTest(template = "pivomod:empty5")
+    public void malthouseKilnModes(GameTestHelper helper) {
+        MalthouseBlockEntity be = place(helper, ModBlocks.MALTHOUSE, MalthouseBlockEntity.class);
+        be.lockAmbientForTest(15.0F);
+        helper.assertTrue(be.getMode() == MaltType.PALE, "default kiln mode is pale");
+        helper.assertTrue(be.cycleMode() && be.getMode() == MaltType.DARK, "first click selects dark");
+        helper.assertTrue(be.cycleMode() && be.getMode() == MaltType.ROASTED, "second click selects roasted");
+        helper.assertTrue(be.cycleMode() && be.getMode() == MaltType.PALE, "third click returns to pale");
+        helper.assertTrue(MaltType.PALE.durationTicks == 2400 && MaltType.DARK.durationTicks == 3000
+                && MaltType.ROASTED.durationTicks == 3600, "kiln durations 2:00 / 2:30 / 3:00");
+        helper.assertTrue(MaltType.PALE.maxTemp < MaltType.DARK.minTemp && MaltType.DARK.maxTemp < MaltType.ROASTED.minTemp,
+                "kiln temperature ranges must not overlap");
+        helper.assertTrue(TemperatureSystem.MIN_AMBIENT + MalthouseBlockEntity.PROFILE.heatDelta() >= MaltType.ROASTED.targetTemp,
+                "even the coldest ambient must let the kiln reach the roasted target");
+
+        be.setModeForTest(MaltType.DARK);
+        be.setStageForTest(MalthouseBlockEntity.STAGE_KILNING, MaltType.DARK.durationTicks - 2, 1);
+        be.setTemperature(95.0F);
+        be.setItem(MalthouseBlockEntity.SLOT_FUEL, new ItemStack(Items.COAL, 2));
+        tick(be, helper, 1);
+        helper.assertTrue(!be.cycleMode() && be.getMode() == MaltType.DARK, "mode is locked while the batch runs");
+        tick(be, helper, 3);
+        helper.assertTrue(be.getStage() == MalthouseBlockEntity.STAGE_IDLE, "dark batch should finish, stage=" + be.getStage());
+        ItemStack dark = be.getItem(MalthouseBlockEntity.SLOT_MALT);
+        helper.assertTrue(dark.is(ModItems.DARK_MALT) && dark.getCount() == 1, "dark malt expected, got " + dark);
+
+        be.setModeForTest(MaltType.ROASTED);
+        be.setStageForTest(MalthouseBlockEntity.STAGE_KILNING, MaltType.ROASTED.durationTicks - 2, 2);
+        be.setTemperature(112.0F);
+        tick(be, helper, 4);
+        helper.assertTrue(be.getStage() == MalthouseBlockEntity.STAGE_OUTPUT, "roasted output must wait for the dark malt to be taken");
+        helper.assertTrue(be.getItem(MalthouseBlockEntity.SLOT_MALT).is(ModItems.DARK_MALT), "dark malt stays untouched");
+        be.setItem(MalthouseBlockEntity.SLOT_MALT, ItemStack.EMPTY);
+        tick(be, helper, 2);
+        helper.assertTrue(be.getStage() == MalthouseBlockEntity.STAGE_IDLE, "roasted batch should unload");
+        ItemStack roasted = be.getItem(MalthouseBlockEntity.SLOT_MALT);
+        helper.assertTrue(roasted.is(ModItems.ROASTED_MALT) && roasted.getCount() == 2, "2 roasted malt expected, got " + roasted);
+
+        var registry = helper.getLevel().registryAccess();
+        be.setModeForTest(MaltType.DARK);
+        var saved = be.saveWithoutMetadata(registry);
+        be.setModeForTest(MaltType.PALE);
+        be.loadWithComponents(saved, registry);
+        helper.assertTrue(be.getMode() == MaltType.DARK, "selected kiln mode must survive save/load");
+        helper.succeed();
+    }
+
     // ------------------------------------------------------------------ mill
 
     @GameTest(template = "pivomod:empty5")
@@ -181,6 +247,78 @@ public class PivomodGameTests implements net.fabricmc.fabric.api.gametest.v1.Fab
         helper.assertTrue(be.getItem(MillBlockEntity.SLOT_OUTPUT).is(ModItems.CRUSHED_MALT), "output is crushed malt");
         helper.assertTrue(be.getItem(MillBlockEntity.SLOT_OUTPUT).getCount() == 2, "two crushed malt expected");
         helper.assertTrue(be.getItem(MillBlockEntity.SLOT_INPUT).isEmpty(), "input must be empty");
+
+        be.clearContent();
+        be.setItem(MillBlockEntity.SLOT_INPUT, new ItemStack(ModItems.DARK_MALT, 1));
+        tick(be, helper, 62);
+        helper.assertTrue(be.getItem(MillBlockEntity.SLOT_OUTPUT).is(ModItems.CRUSHED_DARK_MALT), "dark malt crushes into crushed dark malt");
+        be.clearContent();
+        be.setItem(MillBlockEntity.SLOT_INPUT, new ItemStack(ModItems.ROASTED_MALT, 1));
+        tick(be, helper, 62);
+        helper.assertTrue(be.getItem(MillBlockEntity.SLOT_OUTPUT).is(ModItems.CRUSHED_ROASTED_MALT), "roasted malt crushes into crushed roasted malt");
+        helper.assertTrue(!be.canPlaceItem(MillBlockEntity.SLOT_INPUT, new ItemStack(Items.WHEAT)), "mill takes only malt");
+        helper.succeed();
+    }
+
+    @GameTest(template = "pivomod:empty5", timeoutTicks = 300)
+    public void mashTunMashesRoastedMalt(GameTestHelper helper) {
+        MashTunBlockEntity be = place(helper, ModBlocks.MASH_TUN, MashTunBlockEntity.class);
+        be.lockAmbientForTest(15.0F);
+        be.setItem(MashTunBlockEntity.SLOT_MALT, new ItemStack(ModItems.CRUSHED_ROASTED_MALT));
+        be.setItem(MashTunBlockEntity.SLOT_WATER, new ItemStack(Items.WATER_BUCKET));
+        be.setItem(MashTunBlockEntity.SLOT_FUEL, new ItemStack(Items.COAL, 8));
+
+        tick(be, helper, 1);
+        helper.assertTrue(be.getStage() == MashTunBlockEntity.STAGE_HEATING, "mash tun must start with roasted malt");
+        helper.assertTrue(be.getGrainType() == MaltType.ROASTED, "roasted grain type recorded at start");
+        be.setTemperature(61.0F);
+        tick(be, helper, 1);
+        helper.assertTrue(be.getStage() == MashTunBlockEntity.STAGE_READY, "ready to mash at 61 C, stage=" + be.getStage());
+        helper.assertTrue(be.doughIn(), "dough in must work with roasted malt");
+        int guard = 0;
+        while (be.getStage() == MashTunBlockEntity.STAGE_MASHING && guard++ < 8000) {
+            tick(be, helper, 1);
+        }
+        helper.assertTrue(be.getStage() == MashTunBlockEntity.STAGE_LAUTERING, "roasted mash must lauter, stage=" + be.getStage());
+        tick(be, helper, MashTunBlockEntity.TIME_LAUTER + 2);
+        helper.assertTrue(be.getStage() == MashTunBlockEntity.STAGE_IDLE, "mash tun should unload, stage=" + be.getStage());
+        ItemStack wort = be.getItem(MashTunBlockEntity.SLOT_WORT_OUT);
+        WortData data = wort.get(ModComponents.WORT_DATA);
+        helper.assertTrue(wort.is(ModItems.WORT_BUCKET) && data != null
+                        && data.grains().size() == 1 && data.grains().getOrDefault(BeerStyles.GRAIN_ROASTED_MALT, 0) == 1,
+                "roasted crushed malt must give roasted wort, got " + data);
+        helper.assertTrue(MashTunBlockEntity.HOLD_TEMP >= MashTunBlockEntity.OPTIMAL_MIN
+                        && MashTunBlockEntity.HOLD_TEMP <= MashTunBlockEntity.OPTIMAL_MAX,
+                "the mash thermostat must hold inside the optimal 62-67 C range");
+        helper.assertTrue(TemperatureSystem.MIN_AMBIENT + MashTunBlockEntity.PROFILE.heatDelta() >= MashTunBlockEntity.HOLD_TEMP,
+                "the mash tun must reach its thermostat in the coldest ambient");
+        helper.assertTrue(TemperatureSystem.MAX_AMBIENT < MashTunBlockEntity.OPTIMAL_MAX,
+                "even the hottest ambient must stay below the stall temperature");
+
+        // Coldest ambient: the tun still reaches strike temperature, and waiting for the paddle
+        // does not keep burning coal once the thermostat has settled.
+        be.clearContent();
+        be.setTemperature(TemperatureSystem.MIN_AMBIENT);
+        be.lockAmbientForTest(TemperatureSystem.MIN_AMBIENT);
+        be.setItem(MashTunBlockEntity.SLOT_MALT, new ItemStack(ModItems.CRUSHED_DARK_MALT));
+        be.setItem(MashTunBlockEntity.SLOT_WATER, new ItemStack(Items.WATER_BUCKET));
+        be.setItem(MashTunBlockEntity.SLOT_FUEL, new ItemStack(Items.COAL, 8));
+        tick(be, helper, 1);
+        helper.assertTrue(be.getStage() == MashTunBlockEntity.STAGE_HEATING, "cold tun starts heating");
+        guard = 0;
+        while (be.getStage() == MashTunBlockEntity.STAGE_HEATING && guard++ < 4000) {
+            tick(be, helper, 1);
+        }
+        helper.assertTrue(be.getStage() == MashTunBlockEntity.STAGE_READY,
+                "at -25 C ambient the thermostat must still reach strike temperature, stage=" + be.getStage() + " temp=" + be.getTemperature());
+        int coalBeforeWait = be.getItem(MashTunBlockEntity.SLOT_FUEL).getCount();
+        tick(be, helper, 400);
+        helper.assertTrue(be.getStage() == MashTunBlockEntity.STAGE_READY, "tun waits for the paddle");
+        helper.assertTrue(be.getItem(MashTunBlockEntity.SLOT_FUEL).getCount() == coalBeforeWait,
+                "waiting for the paddle must not consume new coal");
+        helper.assertTrue(be.getTemperature() >= MashTunBlockEntity.STRIKE_TEMP
+                        && be.getTemperature() <= MashTunBlockEntity.RANGE_MAX,
+                "thermostat keeps the waiting tun in the working range, temp=" + be.getTemperature());
         helper.succeed();
     }
 
@@ -192,7 +330,7 @@ public class PivomodGameTests implements net.fabricmc.fabric.api.gametest.v1.Fab
         helper.assertTrue(MashTunBlockEntity.conversionRate(61.0F) == 0.5F, "61 C is half speed");
         helper.assertTrue(MashTunBlockEntity.conversionRate(70.0F) == 0.5F, "70 C is half speed");
         helper.assertTrue(MashTunBlockEntity.conversionRate(59.0F) == 0.0F, "59 C stalls");
-        helper.assertTrue(MashTunBlockEntity.conversionRate(73.0F) == 0.0F, "73 C stalls");
+        helper.assertTrue(MashTunBlockEntity.conversionRate(71.0F) == 0.0F, "71 C stalls");
 
         MashTunBlockEntity be = place(helper, ModBlocks.MASH_TUN, MashTunBlockEntity.class);
         be.lockAmbientForTest(15.0F);
@@ -241,28 +379,27 @@ public class PivomodGameTests implements net.fabricmc.fabric.api.gametest.v1.Fab
         ItemStack wort = new ItemStack(ModItems.WORT_BUCKET);
         wort.set(ModComponents.WORT_DATA, WortData.of(BeerStyles.GRAIN_PALE_MALT, 1));
         be.setItem(KettleBlockEntity.SLOT_WORT_IN, wort);
-        be.setItem(KettleBlockEntity.SLOT_EARLY_HOPS, new ItemStack(ModItems.HOPS, 1));
-        be.setItem(KettleBlockEntity.SLOT_LATE_HOPS, new ItemStack(ModItems.HOPS, 1));
+        be.setItem(KettleBlockEntity.SLOT_HOPS, new ItemStack(ModItems.HOPS, 2));
         be.setItem(KettleBlockEntity.SLOT_FUEL, new ItemStack(Items.COAL, 8));
 
         tick(be, helper, 1);
         helper.assertTrue(be.getStage() == KettleBlockEntity.STAGE_HEATING, "kettle should start heating, stage=" + be.getStage());
         helper.assertTrue(be.getItem(KettleBlockEntity.SLOT_BUCKET_OUT).is(Items.BUCKET), "empty bucket must be returned");
-        helper.assertTrue(be.getItem(KettleBlockEntity.SLOT_EARLY_HOPS).getCount() == 1, "early hops not yet consumed");
+        helper.assertTrue(be.getItem(KettleBlockEntity.SLOT_HOPS).getCount() == 2, "hops not yet consumed");
 
         int guard = 0;
         while (be.getStage() == KettleBlockEntity.STAGE_HEATING && guard++ < 5000) {
             tick(be, helper, 1);
         }
         helper.assertTrue(be.getStage() == KettleBlockEntity.STAGE_BOILING, "kettle should boil, stage=" + be.getStage() + " temp=" + be.getTemperature());
-        helper.assertTrue(be.getItem(KettleBlockEntity.SLOT_EARLY_HOPS).isEmpty(), "early hops consumed at boil start");
+        helper.assertTrue(be.getItem(KettleBlockEntity.SLOT_HOPS).getCount() == 1, "first hop consumed as bittering at boil start");
         helper.assertTrue(be.getBatch().totalEarlyHops() == 1, "early hops recorded in batch");
 
         while (be.getStage() == KettleBlockEntity.STAGE_BOILING && guard++ < 15000) {
             tick(be, helper, 1);
         }
         helper.assertTrue(be.getStage() == KettleBlockEntity.STAGE_COOLING, "kettle should cool, stage=" + be.getStage());
-        helper.assertTrue(be.getItem(KettleBlockEntity.SLOT_LATE_HOPS).isEmpty(), "late hops consumed at 80%");
+        helper.assertTrue(be.getItem(KettleBlockEntity.SLOT_HOPS).isEmpty(), "second hop consumed as aroma at 80%");
         helper.assertTrue(be.getBatch().totalLateHops() == 1, "late hops recorded in batch");
 
         while (be.getStage() != KettleBlockEntity.STAGE_IDLE && guard++ < 25000) {
@@ -277,7 +414,131 @@ public class PivomodGameTests implements net.fabricmc.fabric.api.gametest.v1.Fab
         helper.assertTrue(data != null
                 && data.grains().getOrDefault(BeerStyles.GRAIN_PALE_MALT, 0) == 1
                 && data.totalEarlyHops() == 1
-                && data.totalLateHops() == 1, "hopped wort data must contain malt, early and late hops");
+                && data.totalLateHops() == 1
+                && data.totalSpices() == 0, "hopped wort data must contain malt, early and late hops");
+        helper.succeed();
+    }
+
+    @GameTest(template = "pivomod:empty5", timeoutTicks = 300)
+    public void kettleWorksWithoutHopsAndAddsSpice(GameTestHelper helper) {
+        KettleBlockEntity be = place(helper, ModBlocks.KETTLE, KettleBlockEntity.class);
+        be.lockAmbientForTest(15.0F);
+        ItemStack wort = new ItemStack(ModItems.WORT_BUCKET);
+        wort.set(ModComponents.WORT_DATA, WortData.of(BeerStyles.GRAIN_PALE_MALT, 1));
+        be.setItem(KettleBlockEntity.SLOT_WORT_IN, wort);
+        be.setItem(KettleBlockEntity.SLOT_SPICES, new ItemStack(ModItems.CORIANDER, 2));
+        be.setItem(KettleBlockEntity.SLOT_FUEL, new ItemStack(Items.COAL, 8));
+
+        tick(be, helper, 1);
+        helper.assertTrue(be.getStage() == KettleBlockEntity.STAGE_HEATING, "kettle should start heating without hops");
+
+        int guard = 0;
+        while (be.getStage() == KettleBlockEntity.STAGE_HEATING && guard++ < 5000) {
+            tick(be, helper, 1);
+        }
+        helper.assertTrue(be.getStage() == KettleBlockEntity.STAGE_BOILING, "kettle should boil without hops, stage=" + be.getStage());
+        helper.assertTrue(be.getBatch().totalEarlyHops() == 0, "no hops means no bittering addition");
+
+        tick(be, helper, 1);
+        helper.assertTrue(be.getBatch().spices().getOrDefault(BeerSpices.CORIANDER_ID, 0) == 1, "spice must be recorded in batch");
+        helper.assertTrue(be.getItem(KettleBlockEntity.SLOT_SPICES).getCount() == 1, "exactly one pinch of spice consumed");
+
+        while (be.getStage() == KettleBlockEntity.STAGE_BOILING && guard++ < 15000) {
+            tick(be, helper, 1);
+        }
+        helper.assertTrue(be.getStage() == KettleBlockEntity.STAGE_COOLING, "kettle should cool without hops");
+        helper.assertTrue(be.getBatch().totalLateHops() == 0, "no hops means no aroma addition");
+
+        while (be.getStage() != KettleBlockEntity.STAGE_IDLE && guard++ < 25000) {
+            tick(be, helper, 1);
+        }
+        ItemStack boiled = be.getItem(KettleBlockEntity.SLOT_COOLED_OUT);
+        helper.assertTrue(boiled.is(ModItems.COOLED_WORT_BUCKET), "boiled wort bucket expected, got " + boiled);
+        HoppedWortData data = boiled.get(ModComponents.HOPPED_WORT_DATA);
+        helper.assertTrue(data != null
+                && data.totalEarlyHops() == 0
+                && data.totalLateHops() == 0
+                && data.spices().getOrDefault(BeerSpices.CORIANDER_ID, 0) == 1,
+                "boiled wort without hops keeps the spice");
+        helper.assertTrue(BeerStyles.resolve(data, false) == BeerStyles.HOMEBREW, "no hops = home brew");
+        helper.succeed();
+    }
+
+    @GameTest(template = "pivomod:empty5", timeoutTicks = 300)
+    public void kettleBrewsIpaWithThreeHops(GameTestHelper helper) {
+        KettleBlockEntity be = place(helper, ModBlocks.KETTLE, KettleBlockEntity.class);
+        be.lockAmbientForTest(15.0F);
+        ItemStack wort = new ItemStack(ModItems.WORT_BUCKET);
+        wort.set(ModComponents.WORT_DATA, WortData.of(BeerStyles.GRAIN_PALE_MALT, 1));
+        be.setItem(KettleBlockEntity.SLOT_WORT_IN, wort);
+        be.setItem(KettleBlockEntity.SLOT_HOPS, new ItemStack(ModItems.HOPS, 3));
+        be.setItem(KettleBlockEntity.SLOT_FUEL, new ItemStack(Items.COAL, 8));
+
+        tick(be, helper, 1);
+        int guard = 0;
+        while (be.getStage() == KettleBlockEntity.STAGE_HEATING && guard++ < 5000) {
+            tick(be, helper, 1);
+        }
+        helper.assertTrue(be.getStage() == KettleBlockEntity.STAGE_BOILING, "kettle should boil, stage=" + be.getStage());
+        helper.assertTrue(be.getBatch().totalEarlyHops() == 2, "3 cones: two bittering hops at boil start, got " + be.getBatch().totalEarlyHops());
+        helper.assertTrue(be.getItem(KettleBlockEntity.SLOT_HOPS).getCount() == 1, "one cone must stay for the aroma addition");
+        helper.assertTrue(BeerStyles.resolve(be.getBatch(), false) == BeerStyles.HOMEBREW, "bittering hops alone are not a style");
+
+        while (be.getStage() == KettleBlockEntity.STAGE_BOILING && guard++ < 15000) {
+            tick(be, helper, 1);
+        }
+        helper.assertTrue(be.getStage() == KettleBlockEntity.STAGE_COOLING, "kettle should cool, stage=" + be.getStage());
+        helper.assertTrue(be.getBatch().totalEarlyHops() == 2 && be.getBatch().totalLateHops() == 1, "IPA needs 2 early + 1 late hop");
+        helper.assertTrue(BeerStyles.resolve(be.getBatch(), false) == BeerStyles.IPA, "3 hops + top fermentation = IPA");
+        while (be.getStage() != KettleBlockEntity.STAGE_IDLE && guard++ < 25000) {
+            tick(be, helper, 1);
+        }
+        HoppedWortData data = be.getItem(KettleBlockEntity.SLOT_COOLED_OUT).get(ModComponents.HOPPED_WORT_DATA);
+        helper.assertTrue(data != null && data.totalEarlyHops() == 2 && data.totalLateHops() == 1, "IPA wort data must be kept");
+        helper.succeed();
+    }
+
+    @GameTest(template = "pivomod:empty5")
+    public void spicesChangeBeerAppearanceAndFlowToBottle(GameTestHelper helper) {
+        int base = BeerStyles.color(BeerStyles.PALE_ALE_ID, null);
+        int coriander = BeerStyles.color(BeerStyles.PALE_ALE_ID, BeerSpices.CORIANDER_ID);
+        int orange = BeerStyles.color(BeerStyles.PALE_ALE_ID, BeerSpices.ORANGE_PEEL_ID);
+        int juniper = BeerStyles.color(BeerStyles.PALE_ALE_ID, BeerSpices.JUNIPER_BERRIES_ID);
+        helper.assertTrue(coriander != base && orange != base && juniper != base, "every spice must change the beer colour");
+        helper.assertTrue(coriander != orange && orange != juniper && coriander != juniper, "spices must give distinct colours");
+        helper.assertTrue(BeerStyles.srm(BeerStyles.PALE_ALE, BeerSpices.CORIANDER_ID) < BeerStyles.PALE_ALE.srm(), "coriander makes the beer lighter");
+        helper.assertTrue(BeerStyles.srm(BeerStyles.PALE_ALE, BeerSpices.JUNIPER_BERRIES_ID) > BeerStyles.PALE_ALE.srm(), "juniper makes the beer darker");
+        HoppedWortData spiced = sampleWort().withSpice(BeerSpices.CORIANDER_ID, 1);
+        helper.assertTrue(BeerStyles.resolve(spiced, false) == BeerStyles.PALE_ALE, "spice keeps the pale ale style");
+
+        BottlingTableBlockEntity table = place(helper, ModBlocks.BOTTLING_TABLE, BottlingTableBlockEntity.class);
+        ItemStack green = new ItemStack(ModItems.GREEN_BEER_BUCKET);
+        green.set(ModComponents.GREEN_BEER_DATA, new GreenBeerData(spiced, false));
+        table.setItem(BottlingTableBlockEntity.SLOT_GREEN_BEER_IN, green);
+        table.setItem(BottlingTableBlockEntity.SLOT_SUGAR, new ItemStack(Items.SUGAR));
+        table.setItem(BottlingTableBlockEntity.SLOT_BOTTLES, new ItemStack(ModItems.EMPTY_BOTTLE, 2));
+        tick(table, helper, 205);
+
+        ItemStack out = table.getItem(BottlingTableBlockEntity.SLOT_BOTTLES_OUT);
+        BeerData data = out.get(ModComponents.BEER_DATA);
+        helper.assertTrue(data != null && data.style().equals(BeerStyles.PALE_ALE_ID)
+                && BeerSpices.CORIANDER_ID.equals(out.get(ModComponents.BEER_SPICE)),
+                "bottle must keep the spice from the boil in its own component");
+        var paleAlePredicate = net.minecraft.core.component.DataComponentPredicate.builder()
+                .expect(ModComponents.BEER_DATA, new BeerData(BeerStyles.PALE_ALE_ID, 0L, BeerData.BOTTLE_VOLUME))
+                .build();
+        ItemStack readyBottle = new ItemStack(ModItems.BEER_BOTTLE);
+        com.pivomod.item.AbstractBeerContainerItem.withBeer(readyBottle, data.ready(), BeerSpices.CORIANDER_ID);
+        helper.assertTrue(paleAlePredicate.test(readyBottle), "conditioned spiced bottle keeps matching pale ale");
+        BeerBottleItem.PourResult pour = BeerBottleItem.pourOneGlass(readyBottle, data.ready());
+        helper.assertTrue(pour != null, "ready spiced bottle must pour");
+        BeerData glassData = pour.glassFilled().get(ModComponents.BEER_DATA);
+        BeerData restData = pour.bottleAfter().get(ModComponents.BEER_DATA);
+        helper.assertTrue(glassData != null && BeerSpices.CORIANDER_ID.equals(pour.glassFilled().get(ModComponents.BEER_SPICE)),
+                "glass must keep the spice");
+        helper.assertTrue(restData != null && restData.volumeMl() == BeerData.GLASS_VOLUME
+                && BeerSpices.CORIANDER_ID.equals(pour.bottleAfter().get(ModComponents.BEER_SPICE)),
+                "half bottle must keep the spice");
         helper.succeed();
     }
 
@@ -403,6 +664,243 @@ public class PivomodGameTests implements net.fabricmc.fabric.api.gametest.v1.Fab
         helper.assertTrue(BeerStyles.resolve(noEarly, false) == BeerStyles.HOMEBREW, "missing early hops = home brew");
         HoppedWortData otherGrain = new HoppedWortData(Map.of(Pivomod.id("barley"), 1), pale.earlyHops(), pale.lateHops());
         helper.assertTrue(BeerStyles.resolve(otherGrain, false) == BeerStyles.HOMEBREW, "unknown grain = home brew");
+
+        HoppedWortData ipa = new HoppedWortData(pale.grains(), Map.of(BeerStyles.HOP_HOPS, 2), pale.lateHops());
+        helper.assertTrue(BeerStyles.resolve(ipa, false) == BeerStyles.IPA, "pale + 2 early + 1 late hops + top = IPA");
+        helper.assertTrue(BeerStyles.resolve(ipa, false, true) == BeerStyles.PALE_LAGER, "bottom fermentation of triple-hopped pale wort = pale lager");
+        helper.assertTrue(BeerStyles.resolve(ipa, true) == BeerStyles.SPOILED, "spoiled beats IPA");
+        HoppedWortData roasted = new HoppedWortData(Map.of(BeerStyles.GRAIN_ROASTED_MALT, 1), pale.earlyHops(), pale.lateHops());
+        helper.assertTrue(BeerStyles.resolve(roasted, false) == BeerStyles.STOUT, "roasted malt + hops + top = stout");
+        helper.assertTrue(BeerStyles.resolve(roasted, false, true) == BeerStyles.HOMEBREW, "roasted malt + bottom fermentation is not a stout");
+        HoppedWortData dark = new HoppedWortData(Map.of(BeerStyles.GRAIN_DARK_MALT, 1), pale.earlyHops(), pale.lateHops());
+        helper.assertTrue(BeerStyles.resolve(dark, false) == BeerStyles.HOMEBREW, "dark malt has no style yet");
+        helper.assertTrue(BeerStyles.resolve(pale, false, false, true) == BeerStyles.ORANGE_BEER, "2-hop pale wort + juice = Orange Beer");
+        helper.assertTrue(BeerStyles.resolve(pale, false, true, true) == BeerStyles.ORANGE_BEER, "bottom-fermented orange beer too");
+        helper.assertTrue(BeerStyles.resolve(ipa, false, false, true) == BeerStyles.IPA, "3-hop wort stays IPA; the juice is not part of the recipe");
+        helper.assertTrue(BeerStyles.resolve(ipa, false, true, true) == BeerStyles.PALE_LAGER, "3-hop wort bottom-fermented stays pale lager");
+        helper.assertTrue(BeerStyles.resolve(noLate, false, false, true) == BeerStyles.HOMEBREW, "juice alone does not make Orange Beer");
+        helper.assertTrue(BeerStyles.resolve(pale, true, false, true) == BeerStyles.SPOILED, "spoiled orange beer stays spoiled");
+        helper.succeed();
+    }
+
+    @GameTest(template = "pivomod:empty5")
+    public void balanceInvariants(GameTestHelper helper) {
+        // ABV ladder: session drinks below the pale ale yardstick, premium styles above it.
+        helper.assertTrue(BeerStyles.RADLER.abv() < BeerStyles.HOMEBREW.abv()
+                        && BeerStyles.HOMEBREW.abv() < BeerStyles.PALE_ALE.abv()
+                        && BeerStyles.PALE_ALE.abv() == BeerStyles.PALE_LAGER.abv()
+                        && BeerStyles.PALE_ALE.abv() < BeerStyles.STOUT.abv()
+                        && BeerStyles.STOUT.abv() == BeerStyles.ORANGE_BEER.abv()
+                        && BeerStyles.ORANGE_BEER.abv() < BeerStyles.IPA.abv(),
+                "ABV must rise with the recipe tier");
+        helper.assertTrue(BeerStyles.SPOILED.abv() <= BeerStyles.RADLER.abv(), "spoiled brew is the weakest drink");
+
+        double paleDose = DrinkMath.dose(BeerStyles.PALE_ALE.abv(), BeerData.BOTTLE_VOLUME, false);
+        double ipaDose = DrinkMath.dose(BeerStyles.IPA.abv(), BeerData.BOTTLE_VOLUME, false);
+        double stoutDose = DrinkMath.dose(BeerStyles.STOUT.abv(), BeerData.BOTTLE_VOLUME, false);
+        double radlerDose = DrinkMath.dose(BeerStyles.RADLER.abv(), BeerData.BOTTLE_VOLUME, false);
+        helper.assertTrue(Math.abs(paleDose - 1.0) < 0.001, "a pale ale bottle is the 1.0 dose yardstick");
+        helper.assertTrue(Math.abs(2 * radlerDose - paleDose) < 0.05, "two radlers carry about one pale ale worth of alcohol");
+        helper.assertTrue(ipaDose > stoutDose && stoutDose > paleDose, "premium styles carry more alcohol");
+        helper.assertTrue(DrinkMath.levelFor(ipaDose) == 1, "one IPA bottle is buzzed, not yet drunk");
+        helper.assertTrue(DrinkMath.levelFor(DrinkMath.dose(BeerStyles.IPA.abv(), BeerData.BOTTLE_VOLUME, true)) == 2,
+                "chugging an IPA reaches drunk but stays below wasted/hangover risk");
+        helper.assertTrue(DrinkMath.levelFor(2 * paleDose) == 2 && DrinkMath.levelFor(2 * radlerDose) == 1,
+                "two radlers stay below the drunk threshold while two ales do not");
+
+        // Every style has a distinct role; premium recipes are worth their extra ingredient.
+        helper.assertTrue(hasEffect(BeerStyles.IPA, MobEffects.DIG_SPEED), "IPA grants Haste");
+        helper.assertTrue(hasEffect(BeerStyles.STOUT, MobEffects.DAMAGE_RESISTANCE), "Stout grants Resistance");
+        helper.assertTrue(hasEffect(BeerStyles.ORANGE_BEER, MobEffects.REGENERATION), "Orange Beer grants Regeneration");
+        helper.assertTrue(BeerStyles.PALE_ALE.bonusEffects().equals(BeerStyles.PALE_LAGER.bonusEffects()),
+                "lager keeps the pale ale effects");
+        helper.assertTrue(BeerStyles.HOMEBREW.bonusEffects().isEmpty(), "home brew has no bonus");
+        helper.assertTrue(hasEffect(BeerStyles.SPOILED, MobEffects.HUNGER), "spoiled brew must have a downside");
+        helper.assertTrue(totalEffectTicks(BeerStyles.IPA) > totalEffectTicks(BeerStyles.PALE_ALE), "IPA is a stronger reward than pale ale");
+        helper.assertTrue(totalEffectTicks(BeerStyles.ORANGE_BEER) > totalEffectTicks(BeerStyles.PALE_ALE), "Orange Beer adds regeneration over pale ale");
+        helper.assertTrue(BeerStyles.STOUT.nutrition() == 4 && BeerStyles.IPA.nutrition() == 4
+                        && BeerStyles.ORANGE_BEER.nutrition() == 4 && BeerStyles.PALE_ALE.nutrition() == 3,
+                "the 4.8%+ premium tier is heartier than pale ale");
+        helper.assertTrue(BeerStyles.RADLER.nutrition() < BeerStyles.PALE_ALE.nutrition()
+                        && BeerStyles.RADLER.abv() < BeerStyles.PALE_ALE.abv() * 0.6F,
+                "radler is a lighter session drink");
+
+        // Data hygiene: clean numbers, readable palette, effect tooltip helper.
+        for (BeerStyle style : BeerStyles.all().values()) {
+            helper.assertTrue(style.ibu() > 0 && style.srm() > 0 && style.nutrition() > 0 && style.saturation() > 0.0F,
+                    style.id() + " must have positive stats");
+            for (BeerStyle.BonusEffect effect : style.bonusEffects()) {
+                helper.assertTrue(effect.durationTicks() > 0 && effect.durationTicks() % 20 == 0,
+                        style.id() + " effect duration must be a positive whole number of seconds");
+            }
+        }
+        List<BeerStyle> styles = List.copyOf(BeerStyles.all().values());
+        for (int i = 0; i < styles.size(); i++) {
+            for (int j = i + 1; j < styles.size(); j++) {
+                helper.assertTrue(colourDistance(styles.get(i).color(), styles.get(j).color()) >= 30.0,
+                        styles.get(i).id() + " and " + styles.get(j).id() + " colours are too similar");
+            }
+        }
+        helper.assertTrue(orangeDominance(BeerStyles.ORANGE_BEER.color()) > orangeDominance(BeerStyles.PALE_ALE.color()) + 20,
+                "Orange Beer must look clearly more orange than Pale Ale");
+        helper.assertTrue(luma(BeerStyles.STOUT.color()) < luma(BeerStyles.IPA.color())
+                        && luma(BeerStyles.IPA.color()) < luma(BeerStyles.PALE_ALE.color())
+                        && luma(BeerStyles.PALE_ALE.color()) < luma(BeerStyles.PALE_LAGER.color())
+                        && luma(BeerStyles.PALE_LAGER.color()) < luma(BeerStyles.RADLER.color()),
+                "palette should read stout < IPA < pale ale < lager < radler in lightness");
+        helper.assertTrue(AbstractBeerContainerItem.effectsLine(BeerStyles.HOMEBREW, 500).getString().isEmpty(),
+                "home brew shows no effects line");
+        helper.assertTrue(!AbstractBeerContainerItem.effectsLine(BeerStyles.IPA, 500).getString().isEmpty(),
+                "IPA shows its effects in the tooltip");
+        helper.assertTrue("30".equals(AbstractBeerContainerItem.secondsText(600))
+                        && "12.5".equals(AbstractBeerContainerItem.secondsText(250)),
+                "effect durations are formatted as clean seconds");
+        helper.succeed();
+    }
+
+    private static boolean hasEffect(BeerStyle style, net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effect) {
+        return style.bonusEffects().stream().anyMatch(bonus -> bonus.effect().value() == effect.value());
+    }
+
+    private static int totalEffectTicks(BeerStyle style) {
+        return style.bonusEffects().stream().mapToInt(BeerStyle.BonusEffect::durationTicks).sum();
+    }
+
+    private static double colourDistance(int a, int b) {
+        int dr = ((a >> 16) & 0xFF) - ((b >> 16) & 0xFF);
+        int dg = ((a >> 8) & 0xFF) - ((b >> 8) & 0xFF);
+        int db = (a & 0xFF) - (b & 0xFF);
+        return Math.sqrt(dr * dr + dg * dg + db * db);
+    }
+
+    private static int orangeDominance(int color) {
+        return ((color >> 16) & 0xFF) - (color & 0xFF);
+    }
+
+    private static int luma(int color) {
+        return (((color >> 16) & 0xFF) * 299 + ((color >> 8) & 0xFF) * 587 + (color & 0xFF) * 114) / 1000;
+    }
+
+    @GameTest(template = "pivomod:empty5")
+    public void fermenterOrangeJuiceMakesOrangeBeer(GameTestHelper helper) {
+        FermenterBlockEntity be = place(helper, ModBlocks.FERMENTER, FermenterBlockEntity.class);
+        be.lockAmbientForTest(17.0F);
+        be.setItem(FermenterBlockEntity.SLOT_BOTTOM, sampleCooledWort());
+        be.setItem(FermenterBlockEntity.SLOT_TOP, new ItemStack(ModItems.ALE_YEAST));
+        be.setItem(FermenterBlockEntity.SLOT_JUICE, new ItemStack(ModItems.ORANGE_JUICE));
+        int orangeIndex = new ArrayList<>(BeerStyles.all().keySet()).indexOf(BeerStyles.ORANGE_BEER_ID);
+        helper.assertTrue(orangeIndex >= 0, "Orange Beer must be registered");
+        helper.assertTrue(be.getData(FermenterBlockEntity.DATA_PREVIEW_STYLE) == orangeIndex, "preview must show Orange Beer");
+        helper.assertTrue(be.startBatch(), "orange beer batch must start");
+        helper.assertTrue(be.getItem(FermenterBlockEntity.SLOT_JUICE).isEmpty(), "juice bottle consumed");
+        helper.assertTrue(be.getItem(FermenterBlockEntity.SLOT_BUCKET_OUT).is(Items.BUCKET), "empty wort bucket returned");
+        helper.assertTrue(BeerStyles.resolve(be.getBatch(), false, false, true) == BeerStyles.ORANGE_BEER, "orange beer while fermenting");
+        helper.assertTrue(be.getData(FermenterBlockEntity.DATA_PREVIEW_STYLE) == orangeIndex, "preview stays Orange Beer while fermenting");
+        var registry = helper.getLevel().registryAccess();
+        var saved = be.saveWithoutMetadata(registry);
+        be.clearContent();
+        be.loadWithComponents(saved, registry);
+        helper.assertTrue(be.getStage() == FermenterBlockEntity.STAGE_FERMENTING
+                        && be.getData(FermenterBlockEntity.DATA_PREVIEW_STYLE) == orangeIndex,
+                "orange juice flag and batch must survive save/load");
+        be.setStageForTest(FermenterBlockEntity.STAGE_FERMENTING, Fermentation.TOP.duration - 1.0F, 0, false, be.getBatch());
+        tick(be, helper, 3);
+        helper.assertTrue(be.getStage() == FermenterBlockEntity.STAGE_IDLE, "orange beer batch must unload, stage=" + be.getStage());
+        GreenBeerData data = be.getItem(FermenterBlockEntity.SLOT_GREEN_BEER_OUT).get(ModComponents.GREEN_BEER_DATA);
+        helper.assertTrue(data != null && data.orangeJuice(), "green beer keeps the orange juice flag");
+        helper.assertTrue(BeerStyles.resolve(data.wort(), data.spoiled(), data.bottomFermentation(), data.orangeJuice()) == BeerStyles.ORANGE_BEER,
+                "green beer must resolve Orange Beer");
+        // A full output blocks the next batch up front instead of stalling after fermentation.
+        be.setItem(FermenterBlockEntity.SLOT_BOTTOM, sampleCooledWort());
+        be.setItem(FermenterBlockEntity.SLOT_TOP, new ItemStack(ModItems.ALE_YEAST));
+        helper.assertTrue(!be.startBatch(), "cannot start a batch while the green beer output is occupied");
+
+        // Bottom fermentation with juice works too.
+        be.clearContent();
+        be.setItem(FermenterBlockEntity.SLOT_TOP, sampleCooledWort());
+        be.setItem(FermenterBlockEntity.SLOT_BOTTOM, new ItemStack(ModItems.ALE_YEAST));
+        be.setItem(FermenterBlockEntity.SLOT_JUICE, new ItemStack(ModItems.ORANGE_JUICE));
+        helper.assertTrue(be.startBatch(), "bottom-fermented orange beer must start");
+        helper.assertTrue(be.getItem(FermenterBlockEntity.SLOT_JUICE).isEmpty(), "juice consumed in both modes");
+        be.setStageForTest(FermenterBlockEntity.STAGE_FERMENTING, Fermentation.BOTTOM.duration, 0, false, be.getBatch());
+        tick(be, helper, 3);
+        GreenBeerData bottomData = be.getItem(FermenterBlockEntity.SLOT_GREEN_BEER_OUT).get(ModComponents.GREEN_BEER_DATA);
+        helper.assertTrue(bottomData != null && bottomData.bottomFermentation() && bottomData.orangeJuice()
+                        && BeerStyles.resolve(bottomData.wort(), false, true, true) == BeerStyles.ORANGE_BEER,
+                "orange juice + bottom fermentation = Orange Beer");
+
+        // Juice with a non-matching wort is not consumed.
+        be.clearContent();
+        HoppedWortData noHops = new HoppedWortData(Map.of(BeerStyles.GRAIN_PALE_MALT, 1), Map.of(), Map.of());
+        ItemStack plainWort = new ItemStack(ModItems.COOLED_WORT_BUCKET);
+        plainWort.set(ModComponents.HOPPED_WORT_DATA, noHops);
+        be.setItem(FermenterBlockEntity.SLOT_BOTTOM, plainWort);
+        be.setItem(FermenterBlockEntity.SLOT_TOP, new ItemStack(ModItems.ALE_YEAST));
+        be.setItem(FermenterBlockEntity.SLOT_JUICE, new ItemStack(ModItems.ORANGE_JUICE));
+        helper.assertTrue(be.startBatch(), "home brew batch starts");
+        helper.assertTrue(be.getItem(FermenterBlockEntity.SLOT_JUICE).is(ModItems.ORANGE_JUICE), "unused juice stays in the slot");
+        helper.assertTrue(BeerStyles.resolve(be.getBatch(), false) == BeerStyles.HOMEBREW, "no hops stays home brew");
+
+        // Three hop cones make IPA; the juice is not consumed because Orange Beer is a 2-hop recipe.
+        be.setStageForTest(FermenterBlockEntity.STAGE_IDLE, 0.0F, 0, false, HoppedWortData.EMPTY);
+        be.clearContent();
+        HoppedWortData ipaWort = new HoppedWortData(Map.of(BeerStyles.GRAIN_PALE_MALT, 1),
+                Map.of(BeerStyles.HOP_HOPS, 2), Map.of(BeerStyles.HOP_HOPS, 1));
+        ItemStack tripleHopped = new ItemStack(ModItems.COOLED_WORT_BUCKET);
+        tripleHopped.set(ModComponents.HOPPED_WORT_DATA, ipaWort);
+        be.setItem(FermenterBlockEntity.SLOT_BOTTOM, tripleHopped);
+        be.setItem(FermenterBlockEntity.SLOT_TOP, new ItemStack(ModItems.ALE_YEAST));
+        be.setItem(FermenterBlockEntity.SLOT_JUICE, new ItemStack(ModItems.ORANGE_JUICE));
+        helper.assertTrue(be.startBatch(), "IPA batch starts");
+        helper.assertTrue(be.getItem(FermenterBlockEntity.SLOT_JUICE).is(ModItems.ORANGE_JUICE), "juice is not wasted on an IPA recipe");
+        helper.assertTrue(BeerStyles.resolve(be.getBatch(), false) == BeerStyles.IPA, "triple-hopped batch is IPA");
+        helper.succeed();
+    }
+
+    @GameTest(template = "pivomod:empty5")
+    public void radlerRecipeMixesPaleBeerAndOrangeJuice(GameTestHelper helper) {
+        RadlerRecipe recipe = new RadlerRecipe(CraftingBookCategory.MISC);
+        helper.assertTrue(!recipe.canCraftInDimensions(1, 1) && recipe.canCraftInDimensions(3, 3), "radler needs two cells");
+
+        List<ItemStack> items = new ArrayList<>(List.of(ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY,
+                ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY));
+        items.set(0, AbstractBeerContainerItem.withBeer(new ItemStack(ModItems.BEER_BOTTLE), BeerData.fresh(BeerStyles.PALE_ALE_ID), null));
+        items.set(1, new ItemStack(ModItems.ORANGE_JUICE));
+        CraftingInput input = CraftingInput.of(3, 3, items);
+        helper.assertTrue(recipe.matches(input, helper.getLevel()), "pale ale + orange juice must match");
+        ItemStack result = recipe.assemble(input, helper.getLevel().registryAccess());
+        helper.assertTrue(result.is(ModItems.BEER_BOTTLE) && result.getCount() == 2, "two radler bottles expected, got " + result);
+        BeerData resultData = result.get(ModComponents.BEER_DATA);
+        helper.assertTrue(resultData != null && resultData.style().equals(BeerStyles.RADLER_ID)
+                && resultData.volumeMl() == BeerData.BOTTLE_VOLUME && resultData.readyAt() == 0L, "radler bottles must be full and ready");
+        for (ItemStack remaining : recipe.getRemainingItems(input)) {
+            helper.assertTrue(remaining.isEmpty(), "both bottles must be used for the two radler bottles, leftover: " + remaining);
+        }
+        helper.assertTrue(BeerStyles.RADLER.abv() < BeerStyles.PALE_ALE.abv(), "radler is lighter than pale ale");
+
+        items.set(0, AbstractBeerContainerItem.withBeer(new ItemStack(ModItems.BEER_BOTTLE), BeerData.fresh(BeerStyles.PALE_LAGER_ID), null));
+        helper.assertTrue(recipe.matches(CraftingInput.of(3, 3, items), helper.getLevel()), "pale lager + orange juice must match");
+        long now = helper.getLevel().getGameTime();
+        if (now > 0L) {
+            items.set(0, AbstractBeerContainerItem.withBeer(new ItemStack(ModItems.BEER_BOTTLE),
+                    new BeerData(BeerStyles.PALE_ALE_ID, now, BeerData.BOTTLE_VOLUME), null));
+            helper.assertTrue(items.get(0).get(ModComponents.BEER_DATA).isYoung(), "test bottle keeps a stale young flag");
+            helper.assertTrue(recipe.matches(CraftingInput.of(3, 3, items), helper.getLevel()),
+                    "a pale ale that matured by the world clock must work even with a stale readyAt");
+        }
+        items.set(0, AbstractBeerContainerItem.withBeer(new ItemStack(ModItems.BEER_BOTTLE), BeerData.fresh(BeerStyles.PALE_ALE_ID), BeerSpices.CORIANDER_ID));
+        ItemStack spicedResult = recipe.assemble(CraftingInput.of(3, 3, items), helper.getLevel().registryAccess());
+        helper.assertTrue(BeerSpices.CORIANDER_ID.equals(spicedResult.get(ModComponents.BEER_SPICE)), "radler must keep the spice of the original beer");
+        items.set(0, AbstractBeerContainerItem.withBeer(new ItemStack(ModItems.BEER_BOTTLE),
+                new BeerData(BeerStyles.PALE_ALE_ID, 36000L, BeerData.BOTTLE_VOLUME), null));
+        helper.assertTrue(!recipe.matches(CraftingInput.of(3, 3, items), helper.getLevel()), "young pale ale must not match");
+        items.set(0, AbstractBeerContainerItem.withBeer(new ItemStack(ModItems.BEER_BOTTLE), BeerData.fresh(BeerStyles.STOUT_ID), null));
+        helper.assertTrue(!recipe.matches(CraftingInput.of(3, 3, items), helper.getLevel()), "stout must not match");
+        items.set(0, AbstractBeerContainerItem.withBeer(new ItemStack(ModItems.BEER_BOTTLE), BeerData.fresh(BeerStyles.IPA_ID), null));
+        helper.assertTrue(!recipe.matches(CraftingInput.of(3, 3, items), helper.getLevel()), "IPA must not match");
+        items.set(0, AbstractBeerContainerItem.withBeer(new ItemStack(ModItems.BEER_BOTTLE), BeerData.fresh(BeerStyles.PALE_ALE_ID), null));
+        items.set(1, new ItemStack(ModItems.ORANGE_JUICE, 2));
+        helper.assertTrue(!recipe.matches(CraftingInput.of(3, 3, items), helper.getLevel()), "exactly one juice bottle is needed");
         helper.succeed();
     }
 
@@ -477,6 +975,16 @@ public class PivomodGameTests implements net.fabricmc.fabric.api.gametest.v1.Fab
         List<ItemStack> youngItems = new ArrayList<>(items);
         youngItems.set(0, young);
         helper.assertTrue(!recipe.matches(CraftingInput.of(3, 3, youngItems), helper.getLevel()), "young beer must not pour");
+        long now = helper.getLevel().getGameTime();
+        if (now > 0L) {
+            ItemStack staleReady = new ItemStack(ModItems.BEER_BOTTLE);
+            staleReady.set(ModComponents.BEER_DATA, new BeerData(BeerStyles.PALE_ALE_ID, now, BeerData.BOTTLE_VOLUME));
+            List<ItemStack> staleItems = new ArrayList<>(items);
+            staleItems.set(0, staleReady);
+            helper.assertTrue(staleReady.get(ModComponents.BEER_DATA).isYoung(), "test bottle keeps a stale young flag");
+            helper.assertTrue(recipe.matches(CraftingInput.of(3, 3, staleItems), helper.getLevel()),
+                    "a bottle that matured by the world clock must pour even with a stale readyAt");
+        }
 
         // A half-empty bottle must not use the workbench recipe (only in-hand pouring).
         ItemStack half = new ItemStack(ModItems.BEER_BOTTLE);
@@ -559,10 +1067,18 @@ public class PivomodGameTests implements net.fabricmc.fabric.api.gametest.v1.Fab
         helper.assertTrue(DrinkMath.scaledDuration(400, 250, false) == 200, "glass speed = 10 s");
         helper.assertTrue(DrinkMath.scaledDuration(400, 500, true) == 500, "chug speed = 25 s");
         helper.assertTrue(DrinkMath.scaledDuration(120, 250, true) == 75, "chug half bottle saturation = 3.75 s");
-        helper.assertTrue(DrinkMath.scaledNutrition(3, 250) == 2, "glass nutrition = 2");
-        helper.assertTrue(DrinkMath.scaledNutrition(3, 125) == 1, "sip nutrition = 1");
-        helper.assertTrue(DrinkMath.scaledNutrition(2, 125) == 1, "home brew sip nutrition = 1");
+        helper.assertTrue(DrinkMath.scaledNutrition(3, 250, 0) == 2, "glass nutrition = 2");
+        helper.assertTrue(DrinkMath.scaledNutrition(3, 500, 0) == 3, "whole pale ale bottle nutrition = 3");
+        helper.assertTrue(DrinkMath.scaledNutrition(3, 500, 375) == 0
+                && DrinkMath.scaledNutrition(3, 375, 250) == 1
+                && DrinkMath.scaledNutrition(3, 250, 125) == 1
+                && DrinkMath.scaledNutrition(3, 125, 0) == 1, "four sips must add up to 3 food like the whole bottle");
+        helper.assertTrue(DrinkMath.scaledNutrition(2, 500, 375) + DrinkMath.scaledNutrition(2, 375, 250)
+                + DrinkMath.scaledNutrition(2, 250, 125) + DrinkMath.scaledNutrition(2, 125, 0) == 2,
+                "sips of a 2-food radler or home brew must add up to 2 food, not 4");
+        helper.assertTrue(DrinkMath.scaledNutrition(2, 250, 0) == 1, "a glass of radler is 1 food");
         helper.assertTrue(Math.abs(DrinkMath.scaledSaturation(2.4F, 250) - 1.2F) < 1e-6, "glass saturation = 1.2");
+        helper.assertTrue(Math.abs(DrinkMath.scaledSaturation(2.4F, 125) * 4 - 2.4F) < 1e-5, "sips conserve saturation");
         helper.assertTrue(DrinkMath.hangoverDuration(3.0) == 3000, "hangover 2:30 after level 3");
         helper.assertTrue(DrinkMath.hangoverDuration(3.99) == 3000, "hangover 2:30 below 4.0");
         helper.assertTrue(DrinkMath.hangoverDuration(4.0) == 6000, "hangover 5:00 after level 4");
@@ -691,29 +1207,267 @@ public class PivomodGameTests implements net.fabricmc.fabric.api.gametest.v1.Fab
     }
 
     @GameTest(template = "pivomod:empty5")
-    public void craftingRecipesLoaded(GameTestHelper helper) {
-        var recipes = helper.getLevel().getRecipeManager();
-        for (String id : List.of("ale_yeast", "bottling_table", "brewers_book", "empty_bottle",
-                "empty_glass", "fermenter", "kettle", "malthouse", "mash_paddle", "mash_tun",
-                "mill", "pouring_beer_glass", "thermometer")) {
-            helper.assertTrue(recipes.byKey(Pivomod.id(id)).isPresent(), "Missing recipe " + id);
+    public void starterBookGivenOnFirstAppearance(GameTestHelper helper) {
+        // Joining the level fires the same login hook as a real player's first appearance.
+        var player = helper.makeMockServerPlayerInLevel();
+        TutorialState state = player.getAttachedOrCreate(com.pivomod.registry.ModAttachments.TUTORIAL);
+        helper.assertTrue(state.bookGiven, "first appearance must mark the starter book as given");
+        int books = 0;
+        for (ItemStack stack : player.getInventory().items) {
+            if (stack.is(ModItems.BREWERS_BOOK)) books += stack.getCount();
         }
+        helper.assertTrue(books == 1, "exactly one starter book in inventory after first appearance, got " + books);
+        helper.assertTrue(!TutorialEvents.grantStarterBook(player, state), "second login must not give a duplicate");
+        helper.assertTrue(books(player) == 1, "no duplicate starter book after a repeated login");
+
+        // A legacy state without the flag but with a book already in inventory must not add a second one.
+        TutorialState legacyState = new TutorialState();
+        helper.assertTrue(!TutorialEvents.grantStarterBook(player, legacyState), "existing owner gets no duplicate");
+        helper.assertTrue(legacyState.bookGiven, "existing owner is marked as having the book");
+        helper.assertTrue(books(player) == 1, "existing owner keeps exactly one book");
+
+        var json = TutorialState.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE,
+                new TutorialState(1, 2, false, true)).result().orElseThrow();
+        TutorialState restored = TutorialState.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, json)
+                .result().orElseThrow();
+        helper.assertTrue(restored.bookGiven && restored.done == 1 && restored.flags == 2, "bookGiven persists in the attachment codec");
+        player.discard();
+        helper.succeed();
+    }
+
+    private static int books(net.minecraft.server.level.ServerPlayer player) {
+        int books = 0;
+        for (ItemStack stack : player.getInventory().items) {
+            if (stack.is(ModItems.BREWERS_BOOK)) books += stack.getCount();
+        }
+        if (player.getOffhandItem().is(ModItems.BREWERS_BOOK)) books += player.getOffhandItem().getCount();
+        return books;
+    }
+
+    @GameTest(template = "pivomod:empty5")
+    public void orangeTreeGrowsFromSapling(GameTestHelper helper) {
+        BlockPos base = helper.absolutePos(POS);
+        helper.getLevel().setBlockAndUpdate(base.below(), Blocks.DIRT.defaultBlockState());
+        helper.getLevel().setBlockAndUpdate(base, ModBlocks.ORANGE_SAPLING.defaultBlockState());
+        BlockState sapling = helper.getLevel().getBlockState(base);
+        ((com.pivomod.block.OrangeSaplingBlock) sapling.getBlock()).performBonemeal(
+                helper.getLevel(), net.minecraft.util.RandomSource.create(42), base, sapling);
+        helper.assertTrue(helper.getLevel().getBlockState(base).is(ModBlocks.ORANGE_LOG),
+                "orange sapling must grow into an orange log trunk");
+        boolean leaves = false;
+        for (int dy = 0; dy <= 6 && !leaves; dy++) {
+            for (int dx = -2; dx <= 2 && !leaves; dx++) {
+                for (int dz = -2; dz <= 2 && !leaves; dz++) {
+                    if (helper.getLevel().getBlockState(base.offset(dx, dy, dz)).is(ModBlocks.ORANGE_LEAVES)) {
+                        leaves = true;
+                    }
+                }
+            }
+        }
+        helper.assertTrue(leaves, "orange tree must have a leaf canopy");
         helper.succeed();
     }
 
     @GameTest(template = "pivomod:empty5")
-    public void plainsGrowBothCrops(GameTestHelper helper) {
+    public void orangeJuiceAndPeelRecipe(GameTestHelper helper) {
+        OrangeJuiceRecipe recipe = new OrangeJuiceRecipe(CraftingBookCategory.MISC);
+        List<ItemStack> items = new ArrayList<>(List.of(ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY,
+                ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY));
+        items.set(0, new ItemStack(ModItems.ORANGE, 2));
+        items.set(1, new ItemStack(ModItems.ORANGE, 3));
+        items.set(2, new ItemStack(ModItems.EMPTY_BOTTLE));
+        CraftingInput input = CraftingInput.of(3, 3, items);
+        helper.assertTrue(recipe.matches(input, helper.getLevel()), "5 oranges + empty bottle must match");
+        helper.assertTrue(recipe.canCraftInDimensions(3, 3) && !recipe.canCraftInDimensions(2, 2), "recipe needs a 3x3 grid");
+        ItemStack result = recipe.assemble(input, helper.getLevel().registryAccess());
+        helper.assertTrue(result.is(ModItems.ORANGE_JUICE) && result.getCount() == 1, "one bottle of orange juice expected");
+        int peels = 0;
+        for (ItemStack stack : recipe.getRemainingItems(input)) {
+            if (stack.is(ModItems.ORANGE_PEEL)) {
+                peels += stack.getCount();
+            }
+        }
+        helper.assertTrue(peels == 3, "3 orange peels must remain in the grid, got " + peels);
+
+        List<ItemStack> tooFew = new ArrayList<>(items);
+        tooFew.set(0, new ItemStack(ModItems.ORANGE, 1));
+        helper.assertTrue(!recipe.matches(CraftingInput.of(3, 3, tooFew), helper.getLevel()), "4 oranges must not match");
+        List<ItemStack> noBottle = new ArrayList<>(items);
+        noBottle.set(2, ItemStack.EMPTY);
+        helper.assertTrue(!recipe.matches(CraftingInput.of(3, 3, noBottle), helper.getLevel()), "juice needs an empty bottle");
+        helper.succeed();
+    }
+
+    @GameTest(template = "pivomod:empty5")
+    public void craftingRecipesLoaded(GameTestHelper helper) {
+        var recipes = helper.getLevel().getRecipeManager();
+        for (String id : List.of("ale_yeast", "bottling_table", "brewers_book", "coriander", "empty_bottle",
+                "empty_glass", "fermenter", "juniper_berries", "kettle", "malthouse", "mash_paddle", "mash_tun",
+                "heat_lamp", "mill", "orange_juice", "pouring_beer_glass", "radler", "thermometer")) {
+            helper.assertTrue(recipes.byKey(Pivomod.id(id)).isPresent(), "Missing recipe " + id);
+        }
+        helper.assertFalse(recipes.byKey(Pivomod.id("orange_peel")).isPresent(), "old illogical peel recipe must be removed");
+        helper.succeed();
+    }
+
+    @GameTest(template = "pivomod:empty5")
+    public void heatLampBoostsGrowthAndQuality(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos rel = POS;
+        BlockPos pos = helper.absolutePos(rel);
+        helper.setBlock(rel.below(), Blocks.FARMLAND);
+        helper.setBlock(rel, ModBlocks.BARLEY_CROP);
+
+        helper.assertTrue(HeatLampBlock.lampLevel(level, pos) == 0, "no lamp -> level 0");
+        helper.assertTrue(TemperatureSystem.heatPoints(ModBlocks.HEAT_LAMP.defaultBlockState()) == HeatLampBlock.HEAT_POINTS,
+                "heat lamp must report its heat to TemperatureSystem");
+        helper.setBlock(rel.east(2), ModBlocks.HEAT_LAMP);
+        helper.assertTrue(HeatLampBlock.lampLevel(level, pos) == 1, "one lamp in radius 4 -> level 1");
+        BlockPos farLamp = pos.offset(5, 0, 0);
+        level.setBlock(farLamp, ModBlocks.HEAT_LAMP.defaultBlockState(), Block.UPDATE_ALL);
+        helper.assertTrue(HeatLampBlock.lampLevel(level, pos) == 1, "a lamp 5 blocks away must not count");
+        level.setBlock(farLamp, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        helper.setBlock(rel.west(2), ModBlocks.HEAT_LAMP);
+        helper.assertTrue(HeatLampBlock.lampLevel(level, pos) == 2, "two lamps -> level 2");
+
+        IntegerProperty quality = (IntegerProperty) ModBlocks.BARLEY_CROP.getStateDefinition().getProperty("quality");
+        helper.assertTrue(quality != null, "barley crop must expose the quality property");
+
+        // Bone-meal style growth under one lamp gives quality 1.
+        helper.setBlock(rel.west(2), Blocks.AIR);
+        BlockState base = level.getBlockState(pos);
+        ((CropBlock) base.getBlock()).growCrops(level, pos, base);
+        BlockState grown = level.getBlockState(pos);
+        helper.assertTrue(grown.getValue(CropBlock.AGE) > 0, "bonemeal growth advances the crop");
+        helper.assertTrue(grown.getValue(quality) == 1, "growth under one lamp sets quality 1, got " + grown.getValue(quality));
+
+        // Two lamps raise quality to 2 and the quality stays after the lamps are taken away.
+        helper.setBlock(rel.west(1), ModBlocks.HEAT_LAMP);
+        ((CropBlock) grown.getBlock()).growCrops(level, pos, grown);
+        BlockState mature = level.getBlockState(pos);
+        helper.assertTrue(mature.getValue(quality) == 2, "growth under two lamps sets quality 2");
+        helper.setBlock(rel.east(2), Blocks.AIR);
+        helper.setBlock(rel.west(1), Blocks.AIR);
+        helper.assertTrue(HeatLampBlock.lampLevel(level, pos) == 0, "lamps removed");
+        BlockState persisted = level.getBlockState(pos);
+        helper.assertTrue(persisted.getValue(quality) == 2, "quality must stay after removing the lamps");
+
+        // Harvest bonus: mature quality 2 barley gives +2 barley and +1 seed on top of vanilla loot.
+        helper.setBlock(rel, ModBlocks.BARLEY_CROP);
+        var player = helper.makeMockServerPlayerInLevel();
+        AABB area = new AABB(pos).inflate(4.0);
+        level.getEntitiesOfClass(ItemEntity.class, area).forEach(ItemEntity::discard);
+        BlockState mature2 = ModBlocks.BARLEY_CROP.defaultBlockState()
+                .setValue(CropBlock.AGE, 7).setValue(quality, 2);
+        level.setBlock(pos, mature2, Block.UPDATE_ALL);
+        ModBlocks.BARLEY_CROP.playerDestroy(level, player, pos, mature2, null, ItemStack.EMPTY);
+        int barley = 0;
+        int seeds = 0;
+        for (ItemEntity drop : level.getEntitiesOfClass(ItemEntity.class, area)) {
+            ItemStack stack = drop.getItem();
+            if (stack.is(ModItems.BARLEY)) barley += stack.getCount();
+            else if (stack.is(ModItems.BARLEY_SEEDS)) seeds += stack.getCount();
+            drop.discard();
+        }
+        helper.assertTrue(barley >= 3, "quality 2 barley harvest: vanilla 1-3 + bonus 2, got " + barley);
+        helper.assertTrue(seeds >= 2, "quality 2 barley harvest: vanilla 1-3 + bonus 1, got " + seeds);
+
+        // Speed: under equal light (glass roof + glowstone) two lamps grow a crop faster than none.
+        helper.setBlock(rel.above(2), Blocks.GLASS);
+        BlockPos lightPos = pos.above(3);
+        level.setBlock(lightPos, Blocks.GLOWSTONE.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(pos, ModBlocks.BARLEY_CROP.defaultBlockState(), Block.UPDATE_ALL);
+        int noLampAge = randomGrow(level, pos);
+        level.setBlock(pos, ModBlocks.BARLEY_CROP.defaultBlockState(), Block.UPDATE_ALL);
+        helper.setBlock(rel.east(1), ModBlocks.HEAT_LAMP);
+        helper.setBlock(rel.west(1), ModBlocks.HEAT_LAMP);
+        int twoLampAge = randomGrow(level, pos);
+        helper.assertTrue(twoLampAge > noLampAge,
+                "two lamps must grow faster than no lamp under equal light: " + twoLampAge + " vs " + noLampAge);
+        helper.succeed();
+    }
+
+    /** Runs 60 deterministic random ticks on the crop and returns its final age. */
+    private static int randomGrow(ServerLevel level, BlockPos pos) {
+        RandomSource random = RandomSource.create(20261227L);
+        for (int i = 0; i < 60; i++) {
+            BlockState state = level.getBlockState(pos);
+            if (!(state.getBlock() instanceof CropBlock) || state.getValue(CropBlock.AGE) >= CropBlock.MAX_AGE) {
+                break;
+            }
+            state.randomTick(level, pos, random);
+        }
+        return level.getBlockState(pos).getValue(CropBlock.AGE);
+    }
+
+    @GameTest(template = "pivomod:empty5")
+    public void advancementsLoaded(GameTestHelper helper) {
+        var manager = helper.getLevel().getServer().getAdvancements();
+        for (String id : List.of("root", "first_malt", "dark_malt", "roasted_malt", "crushed_malt", "pale_ale",
+                "ipa", "stout", "orange_beer", "radler", "first_pint", "off_recipe")) {
+            helper.assertTrue(manager.get(Pivomod.id(id)) != null, "Missing advancement pivomod:" + id);
+        }
+        long modAdvancements = manager.getAllAdvancements().stream()
+                .filter(holder -> holder.id().getNamespace().equals(Pivomod.MOD_ID))
+                .count();
+        helper.assertTrue(modAdvancements == 26, "Expected 26 pivomod advancements, got " + modAdvancements);
+        helper.succeed();
+    }
+
+    @GameTest(template = "pivomod:empty5")
+    public void menuSlotHintsFollowVisualOrder(GameTestHelper helper) {
+        var player = helper.makeMockServerPlayerInLevel();
+        FermenterMenu menu = new FermenterMenu(0, player.getInventory(),
+                new SimpleContainer(FermenterBlockEntity.SIZE),
+                new SimpleContainerData(FermenterBlockEntity.DATA_COUNT));
+        helper.assertTrue(menu.getSlot(0).getContainerSlot() == FermenterBlockEntity.SLOT_BOTTOM, "menu slot 0 is the bottom input");
+        helper.assertTrue(menu.getSlot(1).getContainerSlot() == FermenterBlockEntity.SLOT_TOP, "menu slot 1 is the top input");
+        helper.assertTrue(menu.getSlot(2).getContainerSlot() == FermenterBlockEntity.SLOT_JUICE, "menu slot 2 is the juice slot");
+        helper.assertTrue(menu.getSlot(2).x == FermenterMenu.JUICE_X + 1 && menu.getSlot(2).y == FermenterMenu.JUICE_Y + 1,
+                "menu slot 2 sits on the top-middle frame");
+        helper.assertTrue(menu.getSlot(3).getContainerSlot() == FermenterBlockEntity.SLOT_BUCKET_OUT, "menu slot 3 is the bucket output");
+        helper.assertTrue(menu.getSlot(4).getContainerSlot() == FermenterBlockEntity.SLOT_GREEN_BEER_OUT, "menu slot 4 is the green beer output");
+        helper.assertTrue(menu.getSlot(5).getContainerSlot() == FermenterBlockEntity.SLOT_YEAST_OUT, "menu slot 5 is the yeast output");
+        helper.assertTrue(menu.slotHint(2).name().equals(Component.translatable("gui.pivomod.slot.fermenter.juice.name")),
+                "juice hint must belong to menu slot 2");
+        helper.assertTrue(menu.slotHint(3).name().equals(Component.translatable("gui.pivomod.slot.bucket.name")),
+                "bucket hint must belong to menu slot 3");
+        helper.assertTrue(menu.slotHint(4).name().equals(Component.translatable("gui.pivomod.slot.fermenter.green.name")),
+                "green beer hint must belong to menu slot 4");
+        helper.assertTrue(menu.slotHint(5).name().equals(Component.translatable("gui.pivomod.slot.fermenter.yeast_out.name")),
+                "yeast hint must belong to menu slot 5");
+        helper.assertTrue(menu.slotHint(6) == null, "player inventory slots have no machine hint");
+        helper.succeed();
+    }
+
+    @GameTest(template = "pivomod:empty5")
+    public void wildPlantsGrowInTheirBiomes(GameTestHelper helper) {
         var access = helper.getLevel().registryAccess();
-        var plains = access.registryOrThrow(Registries.BIOME).getHolderOrThrow(Biomes.PLAINS).value();
-        var features = plains.getGenerationSettings().features()
-                .get(GenerationStep.Decoration.VEGETAL_DECORATION.ordinal());
-        for (String id : List.of("wild_barley", "wild_hops")) {
+        for (String id : List.of("wild_barley", "wild_hops", "orange_tree")) {
             var key = ResourceKey.create(Registries.PLACED_FEATURE, Pivomod.id(id));
             var feature = access.registryOrThrow(Registries.PLACED_FEATURE).getHolderOrThrow(key);
-            helper.assertTrue(features.contains(feature), "Missing plains decoration " + id);
             helper.assertTrue(feature.value().placement().stream().anyMatch(HeightmapPlacement.class::isInstance),
                     "Missing surface placement for " + id);
         }
+        helper.assertTrue(biomeHasFeature(access, Biomes.PLAINS, "orange_tree"), "Orange trees should grow on plains");
+        helper.assertTrue(biomeHasFeature(access, Biomes.FOREST, "orange_tree"), "Orange trees should grow in forests");
+        helper.assertTrue(biomeHasFeature(access, Biomes.SAVANNA, "orange_tree"), "Orange trees should grow on savanna");
+        helper.assertTrue(biomeHasFeature(access, Biomes.PLAINS, "wild_barley"), "Wild barley should grow on plains");
+        helper.assertTrue(biomeHasFeature(access, Biomes.SAVANNA, "wild_barley"), "Wild barley should grow on savanna");
+        helper.assertTrue(!biomeHasFeature(access, Biomes.MEADOW, "wild_barley"), "Wild barley should not grow on meadows");
+        helper.assertTrue(!biomeHasFeature(access, Biomes.PLAINS, "wild_hops"), "Wild hops should not grow on plains");
+        for (var biome : List.of(Biomes.FOREST, Biomes.MEADOW, Biomes.SWAMP, Biomes.RIVER)) {
+            helper.assertTrue(biomeHasFeature(access, biome, "wild_hops"), "Wild hops should grow in " + biome.location());
+        }
         helper.succeed();
+    }
+
+    private static boolean biomeHasFeature(net.minecraft.core.RegistryAccess access, ResourceKey<Biome> biomeKey, String featureId) {
+        var biome = access.registryOrThrow(Registries.BIOME).getHolderOrThrow(biomeKey).value();
+        var features = biome.getGenerationSettings().features()
+                .get(GenerationStep.Decoration.VEGETAL_DECORATION.ordinal());
+        var feature = access.registryOrThrow(Registries.PLACED_FEATURE)
+                .getHolderOrThrow(ResourceKey.create(Registries.PLACED_FEATURE, Pivomod.id(featureId)));
+        return features.contains(feature);
     }
 }

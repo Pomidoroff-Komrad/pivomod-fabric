@@ -1,0 +1,40 @@
+{
+  "display": {
+    "icon": {
+      "id": "pivomod:beer_glass",
+      "components": {
+        "pivomod:beer_data": {
+          "style": "pivomod:orange_beer"
+        }
+      }
+    },
+    "title": {
+      "translate": "advancement.pivomod.orange_beer.title"
+    },
+    "description": {
+      "translate": "advancement.pivomod.orange_beer.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_orange_beer": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "pivomod:beer_bottle",
+            "components": {
+              "pivomod:beer_data": {
+                "style": "pivomod:orange_beer"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "parent": "pivomod:pale_ale"
+}

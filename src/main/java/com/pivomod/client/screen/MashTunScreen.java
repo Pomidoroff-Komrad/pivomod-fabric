@@ -18,16 +18,16 @@ public class MashTunScreen extends MachineScreen<MashTunMenu> {
         int progress = menu.getData(MashTunBlockEntity.DATA_PROGRESS);
         float temp = menu.getData(MashTunBlockEntity.DATA_TEMP) / 10.0F;
 
-        drawArrow(graphics, 115, 22, progress);
+        drawArrow(graphics, 115, 21, progress);
         boolean burning = stage == MashTunBlockEntity.STAGE_HEATING || stage == MashTunBlockEntity.STAGE_READY
                 || stage == MashTunBlockEntity.STAGE_MASHING;
-        drawFlame(graphics, 54, 24, burning ? menu.getData(MashTunBlockEntity.DATA_BURN) : 0,
+        drawFlame(graphics, 58, 22, burning ? menu.getData(MashTunBlockEntity.DATA_BURN) : 0,
                 burning ? menu.getData(MashTunBlockEntity.DATA_BURN_TOTAL) : 0);
         ThermometerWidget.render(graphics, font, leftPos + 190, topPos + 6, temp,
                 MashTunBlockEntity.OPTIMAL_MIN, MashTunBlockEntity.OPTIMAL_MAX);
 
         int color = stage == MashTunBlockEntity.STAGE_MASHING && MashTunBlockEntity.conversionRate(temp) == 0.0F
-                ? 0xB03030 : 0x3F3F3F;
+                ? 0xB03030 : 0x3F3528;
         drawStatus(graphics, Component.translatable("gui.pivomod.mash_tun.stage." + stage), progress, color);
     }
 }

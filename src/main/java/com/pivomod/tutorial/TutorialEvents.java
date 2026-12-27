@@ -54,12 +54,31 @@ public final class TutorialEvents {
 
     public static void onLogin(ServerPlayer player) {
         TutorialState state = player.getAttachedOrCreate(ModAttachments.TUTORIAL);
+        grantStarterBook(player, state);
         advanceState(player, state);
         // The first packet of a session is silent: the client just adopts the current state.
         net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player, new TutorialProgressPayload(state.done, true));
         if (state.done == 0 && !state.replaying) {
             player.displayClientMessage(Component.translatable("message.pivomod.tutorial.welcome").withStyle(ChatFormatting.GOLD), false);
         }
+    }
+
+    /**
+     * Hands out the brewer's book once on the player's first appearance in a world.
+     * A legacy player who already carries a book is only marked as having received it.
+     *
+     * @return true when a new book was placed into the player's inventory
+     */
+    public static boolean grantStarterBook(ServerPlayer player, TutorialState state) {
+        if (state.bookGiven) {
+            return false;
+        }
+        state.bookGiven = true;
+        if (carriedItems(player).contains(ModItems.BREWERS_BOOK)) {
+            return false;
+        }
+        player.getInventory().placeItemBackInInventory(new ItemStack(ModItems.BREWERS_BOOK));
+        return true;
     }
 
     /**

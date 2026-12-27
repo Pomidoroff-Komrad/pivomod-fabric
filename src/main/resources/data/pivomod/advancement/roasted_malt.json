@@ -1,0 +1,30 @@
+{
+  "display": {
+    "icon": {
+      "id": "pivomod:roasted_malt"
+    },
+    "title": {
+      "translate": "advancement.pivomod.roasted_malt.title"
+    },
+    "description": {
+      "translate": "advancement.pivomod.roasted_malt.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_roasted_malt": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "pivomod:roasted_malt"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "pivomod:dark_malt"
+}

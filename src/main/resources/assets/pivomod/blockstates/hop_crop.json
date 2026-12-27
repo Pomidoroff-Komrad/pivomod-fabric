@@ -1,27 +1,75 @@
 {
   "variants": {
-    "age=0": {
+    "age=0,quality=0": {
       "model": "pivomod:block/hop_crop_stage0"
     },
-    "age=1": {
+    "age=0,quality=1": {
       "model": "pivomod:block/hop_crop_stage0"
     },
-    "age=2": {
+    "age=0,quality=2": {
+      "model": "pivomod:block/hop_crop_stage0"
+    },
+    "age=1,quality=0": {
+      "model": "pivomod:block/hop_crop_stage0"
+    },
+    "age=1,quality=1": {
+      "model": "pivomod:block/hop_crop_stage0"
+    },
+    "age=1,quality=2": {
+      "model": "pivomod:block/hop_crop_stage0"
+    },
+    "age=2,quality=0": {
       "model": "pivomod:block/hop_crop_stage1"
     },
-    "age=3": {
+    "age=2,quality=1": {
       "model": "pivomod:block/hop_crop_stage1"
     },
-    "age=4": {
+    "age=2,quality=2": {
+      "model": "pivomod:block/hop_crop_stage1"
+    },
+    "age=3,quality=0": {
+      "model": "pivomod:block/hop_crop_stage1"
+    },
+    "age=3,quality=1": {
+      "model": "pivomod:block/hop_crop_stage1"
+    },
+    "age=3,quality=2": {
+      "model": "pivomod:block/hop_crop_stage1"
+    },
+    "age=4,quality=0": {
       "model": "pivomod:block/hop_crop_stage2"
     },
-    "age=5": {
+    "age=4,quality=1": {
       "model": "pivomod:block/hop_crop_stage2"
     },
-    "age=6": {
+    "age=4,quality=2": {
+      "model": "pivomod:block/hop_crop_stage2"
+    },
+    "age=5,quality=0": {
+      "model": "pivomod:block/hop_crop_stage2"
+    },
+    "age=5,quality=1": {
+      "model": "pivomod:block/hop_crop_stage2"
+    },
+    "age=5,quality=2": {
+      "model": "pivomod:block/hop_crop_stage2"
+    },
+    "age=6,quality=0": {
       "model": "pivomod:block/hop_crop_stage3"
     },
-    "age=7": {
+    "age=6,quality=1": {
+      "model": "pivomod:block/hop_crop_stage3"
+    },
+    "age=6,quality=2": {
+      "model": "pivomod:block/hop_crop_stage3"
+    },
+    "age=7,quality=0": {
+      "model": "pivomod:block/hop_crop_stage3"
+    },
+    "age=7,quality=1": {
+      "model": "pivomod:block/hop_crop_stage3"
+    },
+    "age=7,quality=2": {
       "model": "pivomod:block/hop_crop_stage3"
     }
   }

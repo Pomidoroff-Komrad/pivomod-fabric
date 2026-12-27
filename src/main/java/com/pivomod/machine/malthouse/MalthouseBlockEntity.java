@@ -22,7 +22,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Malthouse: barley + water -> steep (3000) -> germinate (8000) -> kiln dry at 55-85 C (2400) -> malt.
+ * Malthouse: barley + water -> steep (3000) -> germinate (8000) -> kiln dry at the selected
+ * mode's temperature range -> light, dark or roasted malt.
  * Numbers: README.md
  */
 public class MalthouseBlockEntity extends MachineBlockEntity {
@@ -51,15 +52,19 @@ public class MalthouseBlockEntity extends MachineBlockEntity {
     public static final int DATA_BURN_TOTAL = 4;
     public static final int DATA_BATCH = 5;
     public static final int DATA_AMBIENT = 6;
-    public static final int DATA_COUNT = 7;
+    public static final int DATA_MODE = 7;
+    public static final int DATA_COUNT = 8;
 
-    public static final ThermalProfile PROFILE = new ThermalProfile(65.0F, 0.04F, 0.0008F, 100.0F);
-    public static final float KILN_MIN = 55.0F;
-    public static final float KILN_MAX = 85.0F;
+    /**
+     * Heat output 135 °C above ambient: even at the coldest ambient (-25 °C) the kiln can reach
+     * the 110 °C target of the roasted mode. Heating stops at the selected mode's target anyway.
+     */
+    public static final ThermalProfile PROFILE = new ThermalProfile(135.0F, 0.04F, 0.0008F, 130.0F);
 
     private int stage = STAGE_IDLE;
     private int progress;
     private int batchSize;
+    private MaltType mode = MaltType.PALE;
 
     public MalthouseBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.MALTHOUSE, pos, state, SIZE);
@@ -112,19 +117,19 @@ public class MalthouseBlockEntity extends MachineBlockEntity {
                 }
             }
             case STAGE_KILNING -> {
-                tickHeat(PROFILE, true);
+                tickHeat(PROFILE, temperature < mode.targetTemp);
                 setChanged();
-                if (temperature >= KILN_MIN && temperature <= KILN_MAX) {
+                if (temperature >= mode.minTemp && temperature <= mode.maxTemp) {
                     progress++;
                 }
-                if (progress >= TIME_KILN) {
+                if (progress >= mode.durationTicks) {
                     progress = 0;
                     stage = STAGE_OUTPUT;
                 }
             }
             case STAGE_OUTPUT -> {
                 tickHeat(PROFILE, false);
-                ItemStack result = new ItemStack(ModItems.MALT, batchSize);
+                ItemStack result = mode.maltStack(batchSize);
                 if (batchSize > 0 && canAccept(SLOT_MALT, result)) {
                     addToSlot(SLOT_MALT, result);
                     batchSize = 0;
@@ -142,6 +147,24 @@ public class MalthouseBlockEntity extends MachineBlockEntity {
         return items.get(SLOT_BARLEY).is(ModItems.BARLEY)
                 && items.get(SLOT_WATER).is(Items.WATER_BUCKET)
                 && canAccept(SLOT_BUCKET_OUT, new ItemStack(Items.BUCKET));
+    }
+
+    /** Cycles the kiln mode while idle; the mode is locked for the running batch. */
+    public boolean cycleMode() {
+        if (stage != STAGE_IDLE) {
+            return false;
+        }
+        mode = mode.next();
+        setChanged();
+        return true;
+    }
+
+    public MaltType getMode() {
+        return mode;
+    }
+
+    public void setModeForTest(MaltType mode) {
+        this.mode = mode;
     }
 
     @Override
@@ -184,6 +207,7 @@ public class MalthouseBlockEntity extends MachineBlockEntity {
             case DATA_BURN_TOTAL -> burnTimeTotal;
             case DATA_BATCH -> batchSize;
             case DATA_AMBIENT -> ambientTenths();
+            case DATA_MODE -> mode.ordinal();
             default -> 0;
         };
     }
@@ -192,7 +216,7 @@ public class MalthouseBlockEntity extends MachineBlockEntity {
         return switch (stage) {
             case STAGE_STEEPING -> progress * 1000 / TIME_STEEP;
             case STAGE_GERMINATING -> progress * 1000 / TIME_GERM;
-            case STAGE_KILNING -> progress * 1000 / TIME_KILN;
+            case STAGE_KILNING -> progress * 1000 / mode.durationTicks;
             case STAGE_OUTPUT -> 1000;
             default -> 0;
         };
@@ -232,6 +256,7 @@ public class MalthouseBlockEntity extends MachineBlockEntity {
         tag.putInt("Stage", stage);
         tag.putInt("Progress", progress);
         tag.putInt("Batch", batchSize);
+        tag.putString("Mode", mode.key);
     }
 
     @Override
@@ -239,6 +264,7 @@ public class MalthouseBlockEntity extends MachineBlockEntity {
         stage = tag.getInt("Stage");
         progress = tag.getInt("Progress");
         batchSize = tag.getInt("Batch");
+        mode = MaltType.byName(tag.getString("Mode"));
     }
 
     @Override

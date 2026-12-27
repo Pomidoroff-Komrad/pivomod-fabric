@@ -20,6 +20,7 @@ public final class BookTutorial {
     public static final String LABEL_CRAFT = "gui.pivomod.book.row.craft";
     public static final String LABEL_PUT = "gui.pivomod.book.row.put";
     public static final String LABEL_POUR = "gui.pivomod.book.row.pour";
+    public static final String LABEL_GROW = "gui.pivomod.book.row.grow";
 
     /**
      * One cell of a row: an item icon with an optional count/caption drawn right after it,
@@ -54,7 +55,12 @@ public final class BookTutorial {
         return switch (entryId) {
             case "guide_ingredients" -> List.of(
                     new Row(LABEL_FIND, List.of(it(ModItems.BARLEY_SEEDS), it(ModItems.BARLEY),
-                            it(ModItems.HOP_RHIZOME), it(ModItems.HOPS))));
+                            it(ModItems.HOP_RHIZOME), it(ModItems.HOPS),
+                            it(ModItems.ORANGE), it(ModItems.ORANGE_SAPLING))));
+            case "guide_lamp" -> List.of(
+                    new Row(LABEL_CRAFT, List.of(it(Items.GLASS, "×3"), it(Items.IRON_INGOT), it(Items.GLOWSTONE_DUST))),
+                    new Row(LABEL_GROW, List.of(it(ModItems.HEAT_LAMP), it(ModItems.BARLEY_SEEDS), it(ModItems.HOP_RHIZOME),
+                            PageItem.arrow(), it(ModItems.BARLEY), it(ModItems.HOPS))));
             case "guide_malting" -> List.of(
                     new Row(LABEL_CRAFT, List.of(it(Items.OAK_PLANKS, "×7"), it(Items.CAULDRON), it(Items.FURNACE))),
                     new Row(LABEL_PUT, List.of(it(ModItems.BARLEY, "1–8"), it(Items.WATER_BUCKET), it(Items.COAL),
@@ -69,12 +75,15 @@ public final class BookTutorial {
                             PageItem.arrow(), it(ModItems.WORT_BUCKET), it(ModItems.SPENT_GRAIN))));
             case "guide_boiling" -> List.of(
                     new Row(LABEL_CRAFT, List.of(it(Items.IRON_INGOT, "×5"), it(Items.BUCKET), it(Items.COBBLESTONE, "×3"))),
-                    new Row(LABEL_PUT, List.of(it(ModItems.WORT_BUCKET), it(ModItems.HOPS, "×2"), it(Items.COAL),
-                            PageItem.arrow(), it(ModItems.COOLED_WORT_BUCKET), it(Items.BUCKET))));
+                    new Row(LABEL_PUT, List.of(it(ModItems.WORT_BUCKET), it(ModItems.HOPS), it(Items.COAL),
+                            PageItem.arrow(), it(ModItems.COOLED_WORT_BUCKET), it(Items.BUCKET))),
+                    new Row(LABEL_PUT, List.of(it(ModItems.CORIANDER), it(ModItems.ORANGE_PEEL),
+                            it(ModItems.JUNIPER_BERRIES))));
             case "guide_fermenting" -> List.of(
                     new Row(LABEL_CRAFT, List.of(it(Items.IRON_INGOT, "×4"), it(Items.GLASS), it(Items.BUCKET), it(Items.OAK_PLANKS, "×3"))),
                     new Row(LABEL_PUT, List.of(it(ModItems.COOLED_WORT_BUCKET), it(ModItems.ALE_YEAST),
-                            PageItem.arrow(), it(ModItems.GREEN_BEER_BUCKET), it(Items.BUCKET), it(ModItems.ALE_YEAST))));
+                            it(ModItems.ORANGE_JUICE), PageItem.arrow(), it(ModItems.GREEN_BEER_BUCKET),
+                            it(Items.BUCKET), it(ModItems.ALE_YEAST))));
             case "guide_bottling" -> List.of(
                     new Row(LABEL_CRAFT, List.of(it(Items.OAK_PLANKS, "×3"), it(Items.GLASS, "×2"), it(Items.BUCKET), it(Items.OAK_FENCE, "×3"))),
                     new Row(LABEL_PUT, List.of(it(ModItems.GREEN_BEER_BUCKET), it(Items.SUGAR), it(ModItems.EMPTY_BOTTLE, "2"),
