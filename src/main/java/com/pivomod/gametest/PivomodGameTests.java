@@ -95,9 +95,6 @@ public class PivomodGameTests implements net.fabricmc.fabric.api.gametest.v1.Fab
         BlockPos pos = helper.absolutePos(POS);
         float biome = TemperatureSystem.biomeTemperature(level, pos);
         helper.assertTrue(biome >= -15.0F && biome <= 35.0F, "biome temperature out of range: " + biome);
-        helper.assertTrue(Math.abs(TemperatureSystem.altitude(63)) < 0.001F, "altitude at y=63 must be 0");
-        helper.assertTrue(TemperatureSystem.altitude(400) == -10.0F, "altitude low clamp");
-        helper.assertTrue(TemperatureSystem.altitude(-100) == 8.0F, "altitude high clamp");
         helper.assertTrue(TemperatureSystem.heatPoints(Blocks.FIRE.defaultBlockState()) == 6.0F, "fire heat points");
         helper.assertTrue(TemperatureSystem.coldPoints(Blocks.ICE.defaultBlockState()) == 3.0F, "ice cold points");
         helper.assertTrue(TemperatureSystem.coldPoints(Blocks.BLUE_ICE.defaultBlockState()) == 8.0F, "blue ice cold points");

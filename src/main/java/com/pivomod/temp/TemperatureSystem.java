@@ -3,6 +3,7 @@ package com.pivomod.temp;
 import com.pivomod.machine.MachineBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
+import sereneseasons.season.SeasonHooks;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -23,34 +24,23 @@ public final class TemperatureSystem {
     }
 
     public static float ambient(Level level, BlockPos pos) {
-        float biome = biomeTemperature(level, pos);
-        float time = timeOfDay(level);
-        float weather = weather(level);
-        float altitude = altitude(pos.getY());
-        float local = localOffset(level, pos);
-        return Mth.clamp(biome + time + weather + altitude + local, MIN_AMBIENT, MAX_AMBIENT);
+        return ambient(level, pos, false);
     }
 
-    /**
-     * Ambient temperature around a machine for its own heating model: the same formula as
-     * {@link #ambient}, but the machine's own block is skipped. A lit machine already models its
-     * own fire through {@code ambient + heatDelta}; counting its own heat as "ambient" too would
-     * add it twice and push the vessel far above its design temperature (a mash tun would stall
-     * above 72 C instead of holding 62-67 C). Neighbouring heat and cold sources still count.
-     */
+    /** The machine's own fire is modelled by heatDelta, so only count neighbouring sources. */
     public static float machineAmbient(Level level, BlockPos pos) {
-        float biome = biomeTemperature(level, pos);
-        float time = timeOfDay(level);
-        float weather = weather(level);
-        float altitude = altitude(pos.getY());
-        float local = localOffset(level, pos, true);
-        return Mth.clamp(biome + time + weather + altitude + local, MIN_AMBIENT, MAX_AMBIENT);
+        return ambient(level, pos, true);
     }
 
-    /** Biome contribution: -5 + 25 * base temperature, clamped to [-15, 35]. */
+    private static float ambient(Level level, BlockPos pos, boolean skipOrigin) {
+        float climate = biomeTemperature(level, pos) + timeOfDay(level) + weather(level);
+        return Mth.clamp(climate + localOffset(level, pos, skipOrigin), MIN_AMBIENT, MAX_AMBIENT);
+    }
+
+    /** Serene Seasons already accounts for altitude and biome exceptions. Convert its units once. */
     public static float biomeTemperature(Level level, BlockPos pos) {
-        float base = level.getBiome(pos).value().getBaseTemperature();
-        return Mth.clamp(-5.0F + 25.0F * base, -15.0F, 35.0F);
+        float seasonal = SeasonHooks.getBiomeTemperature(level, level.getBiome(pos), pos);
+        return Mth.clamp(-5.0F + 25.0F * seasonal, -15.0F, 35.0F);
     }
 
     /** Diurnal swing: +/- 4 C, warmest at 8000 ticks, coldest at 20000 ticks. */
@@ -71,11 +61,6 @@ public final class TemperatureSystem {
             return -3.0F;
         }
         return 0.0F;
-    }
-
-    /** Altitude contribution: -(y - 63) * 0.06, clamped to [-10, 8]. */
-    public static float altitude(int y) {
-        return Mth.clamp(-(y - 63) * 0.06F, -10.0F, 8.0F);
     }
 
     /** Heat and cold of nearby blocks (cube of radius 4). */

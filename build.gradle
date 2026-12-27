@@ -1,7 +1,7 @@
 plugins {
     id 'fabric-loom' version '1.10.5'
 }
-version = '0.1.0'
+version = '0.1.1'
 group = 'com.pivomod'
 
 dependencies {
@@ -19,9 +19,19 @@ tasks.withType(JavaCompile).configureEach {
     options.release = 21
 }
 repositories {
+    maven {
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
     maven { url = 'https://maven.blamejared.com/'; content { includeGroup 'mezz.jei' } }
 }
 dependencies {
+    // Modrinth version IDs pin the Fabric builds for 1.21.1.
+    modImplementation 'maven.modrinth:glitchcore:sux8kYHe'      // 2.1.0.2
+    modImplementation 'maven.modrinth:serene-seasons:q34wStJM' // 10.1.0.9
+    // Loom strips nested JARs in dev. GlitchCore already ships these in production.
+    runtimeOnly 'net.jodah:typetools:0.6.3'
+    implementation 'com.electronwill.night-config:toml:3.6.7'
     modCompileOnly 'mezz.jei:jei-1.21.1-fabric-api:19.21.2.313'
 }
 loom {

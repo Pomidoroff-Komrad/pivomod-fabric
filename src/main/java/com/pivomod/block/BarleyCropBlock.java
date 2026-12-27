@@ -6,7 +6,7 @@ import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.CropBlock;
 
 /** Cultivated barley. Planted with barley seeds, 8 stages like wheat. */
-public class BarleyCropBlock extends CropBlock {
+public class BarleyCropBlock extends BrewingCropBlock {
     public BarleyCropBlock(Properties properties) {
         super(properties);
     }

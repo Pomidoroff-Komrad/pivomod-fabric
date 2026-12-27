@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "pivomod:barley_crop",
+    "pivomod:hop_crop"
+  ]
+}

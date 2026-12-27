@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "pivomod",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "name": "Pivomod",
   "authors": [
     "Zitcher"
@@ -12,7 +12,9 @@
     "fabricloader": ">=0.16.14",
     "fabric-api": "*",
     "minecraft": "1.21.1",
-    "java": ">=21"
+    "java": ">=21",
+    "sereneseasons": ">=10.1.0.9 <10.2.0",
+    "glitchcore": ">=2.1.0.2 <2.2.0"
   },
   "entrypoints": {
     "main": [
@@ -22,7 +24,8 @@
       "com.pivomod.client.ClientRegistration"
     ],
     "fabric-gametest": [
-      "com.pivomod.gametest.PivomodGameTests"
+      "com.pivomod.gametest.PivomodGameTests",
+      "com.pivomod.gametest.SeasonTests"
     ],
     "jei_mod_plugin": [
       "com.pivomod.compat.jei.PivomodJeiPlugin"
