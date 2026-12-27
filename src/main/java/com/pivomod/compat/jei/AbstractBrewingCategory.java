@@ -1,6 +1,5 @@
 package com.pivomod.compat.jei;
 
-import com.pivomod.beer.BeerStyles;
 import com.pivomod.registry.ModItems;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
@@ -76,10 +75,6 @@ abstract class AbstractBrewingCategory<T> implements IRecipeCategory<T> {
 
     protected static ItemStack hops(int count) {
         return new ItemStack(ModItems.HOPS, count);
-    }
-
-    protected static ItemStack paleAleBottle(int count) {
-        return JeiStacks.bottle(BeerStyles.PALE_ALE_ID, count);
     }
 
     @Override

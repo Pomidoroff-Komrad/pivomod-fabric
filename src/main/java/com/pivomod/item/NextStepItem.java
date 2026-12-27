@@ -1,5 +1,7 @@
 package com.pivomod.item;
 
+import com.pivomod.beer.BeerStyles;
+import com.pivomod.registry.ModComponents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
@@ -19,6 +21,11 @@ public class NextStepItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        var green = stack.get(ModComponents.GREEN_BEER_DATA);
+        if (green != null) {
+            tooltip.add(BeerStyles.resolve(green.wort(), green.spoiled(), green.bottomFermentation())
+                    .displayName().copy().withStyle(ChatFormatting.GOLD));
+        }
         tooltip.add(Component.translatable(hintKey).withStyle(ChatFormatting.GRAY));
     }
 }

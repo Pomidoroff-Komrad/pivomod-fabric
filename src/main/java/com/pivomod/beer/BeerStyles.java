@@ -16,6 +16,7 @@ import java.util.Map;
  */
 public final class BeerStyles {
     public static final ResourceLocation PALE_ALE_ID = Pivomod.id("pale_ale");
+    public static final ResourceLocation PALE_LAGER_ID = Pivomod.id("pale_lager");
     public static final ResourceLocation HOMEBREW_ID = Pivomod.id("homebrew");
     public static final ResourceLocation SPOILED_ID = Pivomod.id("spoiled");
 
@@ -32,6 +33,9 @@ public final class BeerStyles {
                     new BeerStyle.BonusEffect(MobEffects.MOVEMENT_SPEED, 400, 0),
                     new BeerStyle.BonusEffect(MobEffects.SATURATION, 120, 0)
             )));
+
+    public static final BeerStyle PALE_LAGER = register(new BeerStyle(
+            PALE_LAGER_ID, 4.5F, 32, 4, 0xE7BB55, 3, 2.4F, PALE_ALE.bonusEffects()));
 
     public static final BeerStyle HOMEBREW = register(new BeerStyle(
             HOMEBREW_ID, 3.2F, 12, 5, 0xC9973F, 2, 1.2F, List.of()));
@@ -59,19 +63,18 @@ public final class BeerStyles {
         return Collections.unmodifiableMap(REGISTRY);
     }
 
-    /**
-     * Decides the style at the moment fermentation finishes.
-     * Spoiled batches always end up as "spoiled"; a clean pale-malt wort with both
-     * bittering and aroma hops becomes a pale ale; anything else is home brew.
-     */
     public static BeerStyle resolve(HoppedWortData wort, boolean spoiled) {
+        return resolve(wort, spoiled, false);
+    }
+
+    public static BeerStyle resolve(HoppedWortData wort, boolean spoiled, boolean bottomFermentation) {
         if (spoiled) {
             return SPOILED;
         }
         boolean paleMaltOnly = wort.grains().size() == 1
                 && wort.grains().getOrDefault(GRAIN_PALE_MALT, 0) == 1;
         if (paleMaltOnly && wort.totalEarlyHops() >= 1 && wort.totalLateHops() >= 1) {
-            return PALE_ALE;
+            return bottomFermentation ? PALE_LAGER : PALE_ALE;
         }
         return HOMEBREW;
     }

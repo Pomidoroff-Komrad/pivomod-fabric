@@ -46,7 +46,6 @@ public class BottlingTableBlockEntity extends MachineBlockEntity {
 
     private int stage = STAGE_IDLE;
     private int progress;
-    private GreenBeerData batch = GreenBeerData.EMPTY;
 
     public BottlingTableBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.BOTTLING_TABLE, pos, state, SIZE);
@@ -56,7 +55,6 @@ public class BottlingTableBlockEntity extends MachineBlockEntity {
     protected void tickMachine(ServerLevel level, BlockPos pos, BlockState state) {
         if (stage == STAGE_IDLE) {
             if (canWork()) {
-                batch = items.get(SLOT_GREEN_BEER_IN).getOrDefault(ModComponents.GREEN_BEER_DATA, GreenBeerData.EMPTY);
                 stage = STAGE_RUNNING;
                 progress = 0;
                 setChanged();
@@ -66,7 +64,6 @@ public class BottlingTableBlockEntity extends MachineBlockEntity {
         if (!canWork()) {
             stage = STAGE_IDLE;
             progress = 0;
-            batch = GreenBeerData.EMPTY;
             setChanged();
             return;
         }
@@ -87,7 +84,9 @@ public class BottlingTableBlockEntity extends MachineBlockEntity {
     }
 
     private void complete(ServerLevel level) {
-        BeerStyle style = BeerStyles.resolve(batch.wort(), batch.spoiled());
+        // The input stays in its saved slot until completion, including across world reloads.
+        GreenBeerData batch = items.get(SLOT_GREEN_BEER_IN).getOrDefault(ModComponents.GREEN_BEER_DATA, GreenBeerData.EMPTY);
+        BeerStyle style = BeerStyles.resolve(batch.wort(), batch.spoiled(), batch.bottomFermentation());
         long readyAt = level.getGameTime() + CONDITION_TICKS;
         ItemStack out = new ItemStack(ModItems.BEER_BOTTLE, BOTTLES_PER_BATCH);
         out.set(ModComponents.BEER_DATA, new BeerData(style.id(), readyAt, BeerData.BOTTLE_VOLUME));
@@ -96,7 +95,6 @@ public class BottlingTableBlockEntity extends MachineBlockEntity {
         items.get(SLOT_BOTTLES).shrink(BOTTLES_PER_BATCH);
         addToSlot(SLOT_BUCKET_OUT, new ItemStack(Items.BUCKET));
         addToSlot(SLOT_BOTTLES_OUT, out);
-        batch = GreenBeerData.EMPTY;
         progress = 0;
         stage = STAGE_IDLE;
         setChanged();

@@ -13,6 +13,7 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -20,15 +21,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.BlockState;
 
-/**
- * Fermenter: 2.5 game days of fermentation at 18-22 C (half speed at 16-18 / 22-25 C).
- * The vessel warms itself by +3.5 C while fermenting. Over 30 C for 2000 ticks in a row
- * spoils the batch. Harvested yeast comes back.
- * Numbers: README.md
- */
+/** The server starts a batch only on a menu button click and locks its mode until output. */
 public class FermenterBlockEntity extends MachineBlockEntity {
-    public static final int SLOT_WORT_IN = 0;
-    public static final int SLOT_YEAST = 1;
+    public static final int SLOT_BOTTOM = 0;
+    public static final int SLOT_TOP = 1;
     public static final int SLOT_BUCKET_OUT = 2;
     public static final int SLOT_GREEN_BEER_OUT = 3;
     public static final int SLOT_YEAST_OUT = 4;
@@ -38,13 +34,8 @@ public class FermenterBlockEntity extends MachineBlockEntity {
     public static final int STAGE_FERMENTING = 1;
     public static final int STAGE_OUTPUT = 2;
 
-    public static final int FERMENT_TIME = 60000;
     public static final int OVERHEAT_TICKS = 2000;
     public static final float FERMENT_HEAT = 3.5F;
-    public static final float OPTIMAL_MIN = 18.0F;
-    public static final float OPTIMAL_MAX = 22.0F;
-    public static final float RANGE_MIN = 16.0F;
-    public static final float RANGE_MAX = 25.0F;
     public static final float OVERHEAT_TEMP = 30.0F;
 
     public static final int DATA_TEMP = 0;
@@ -52,7 +43,11 @@ public class FermenterBlockEntity extends MachineBlockEntity {
     public static final int DATA_PROGRESS = 2;
     public static final int DATA_AMBIENT = 3;
     public static final int DATA_OVERHEAT = 4;
-    public static final int DATA_COUNT = 5;
+    public static final int DATA_MODE = 5;
+    public static final int DATA_CAN_START = 6;
+    public static final int DATA_COUNT = 7;
+
+    private Fermentation mode = Fermentation.TOP;
 
     private int stage = STAGE_IDLE;
     private float progress;
@@ -69,19 +64,6 @@ public class FermenterBlockEntity extends MachineBlockEntity {
         // lit=true while fermenting: drives the bubbling sight-glass model variant
         setLit(stage == STAGE_FERMENTING);
         switch (stage) {
-            case STAGE_IDLE -> {
-                if (canStart()) {
-                    batch = items.get(SLOT_WORT_IN).getOrDefault(ModComponents.HOPPED_WORT_DATA, HoppedWortData.EMPTY);
-                    items.get(SLOT_WORT_IN).shrink(1);
-                    items.get(SLOT_YEAST).shrink(1);
-                    addToSlot(SLOT_BUCKET_OUT, new ItemStack(Items.BUCKET));
-                    progress = 0.0F;
-                    spoilTicks = 0;
-                    spoiled = false;
-                    stage = STAGE_FERMENTING;
-                    setChanged();
-                }
-            }
             case STAGE_FERMENTING -> {
                 float temp = currentTemperature();
                 if (temp > OVERHEAT_TEMP) {
@@ -92,19 +74,19 @@ public class FermenterBlockEntity extends MachineBlockEntity {
                 } else {
                     spoilTicks = 0;
                 }
-                float rate = fermentationRate(temp);
+                float rate = mode.rate(temp);
                 if (rate > 0.0F) {
-                    progress = Math.min(FERMENT_TIME, progress + rate);
+                    progress = Math.min(mode.duration, progress + rate);
                 }
                 setChanged();
-                if (progress >= FERMENT_TIME) {
+                if (progress >= mode.duration) {
                     stage = STAGE_OUTPUT;
                     setChanged();
                 }
             }
             case STAGE_OUTPUT -> {
                 ItemStack green = new ItemStack(ModItems.GREEN_BEER_BUCKET);
-                green.set(ModComponents.GREEN_BEER_DATA, new GreenBeerData(batch, spoiled));
+                green.set(ModComponents.GREEN_BEER_DATA, new GreenBeerData(batch, spoiled, mode == Fermentation.BOTTOM));
                 ItemStack yeast = new ItemStack(ModItems.ALE_YEAST);
                 if (canAccept(SLOT_GREEN_BEER_OUT, green) && canAccept(SLOT_YEAST_OUT, yeast)) {
                     addToSlot(SLOT_GREEN_BEER_OUT, green);
@@ -122,26 +104,42 @@ public class FermenterBlockEntity extends MachineBlockEntity {
         }
     }
 
-    /** Fermentation speed at the given vessel temperature: 1.0, 0.5 or 0.0. */
-    public static float fermentationRate(float temp) {
-        if (temp >= OPTIMAL_MIN && temp <= OPTIMAL_MAX) {
-            return 1.0F;
-        }
-        if ((temp >= RANGE_MIN && temp < OPTIMAL_MIN) || (temp > OPTIMAL_MAX && temp <= RANGE_MAX)) {
-            return 0.5F;
-        }
-        return 0.0F;
-    }
-
     /** Vessel temperature: ambient plus self-heating while fermenting. */
     public float currentTemperature() {
         return ambient + (stage == STAGE_FERMENTING ? FERMENT_HEAT : 0.0F);
     }
 
+    private boolean hasPair(int yeast, int wort) {
+        return items.get(yeast).is(ModItems.ALE_YEAST) && items.get(wort).is(ModItems.COOLED_WORT_BUCKET);
+    }
+
     private boolean canStart() {
-        return items.get(SLOT_WORT_IN).is(ModItems.COOLED_WORT_BUCKET)
-                && items.get(SLOT_YEAST).is(ModItems.ALE_YEAST)
+        return stage == STAGE_IDLE && (hasPair(SLOT_TOP, SLOT_BOTTOM) || hasPair(SLOT_BOTTOM, SLOT_TOP))
                 && canAccept(SLOT_BUCKET_OUT, new ItemStack(Items.BUCKET));
+    }
+
+    public boolean startBatch() {
+        if (!(level instanceof ServerLevel) || !canStart()) return false;
+        mode = items.get(SLOT_TOP).is(ModItems.ALE_YEAST) ? Fermentation.TOP : Fermentation.BOTTOM;
+        ItemStack wort = items.get(mode == Fermentation.TOP ? SLOT_BOTTOM : SLOT_TOP);
+        batch = wort.getOrDefault(ModComponents.HOPPED_WORT_DATA, HoppedWortData.EMPTY);
+        items.get(SLOT_TOP).shrink(1);
+        items.get(SLOT_BOTTOM).shrink(1);
+        addToSlot(SLOT_BUCKET_OUT, new ItemStack(Items.BUCKET));
+        progress = 0.0F;
+        spoilTicks = 0;
+        spoiled = false;
+        stage = STAGE_FERMENTING;
+        setChanged();
+        return true;
+    }
+
+    private int displayedMode() {
+        if (stage != STAGE_IDLE) return mode == Fermentation.TOP ? 1 : 2;
+        ItemStack top = items.get(SLOT_TOP);
+        ItemStack bottom = items.get(SLOT_BOTTOM);
+        if (top.isEmpty() && bottom.isEmpty()) return 0;
+        return top.is(ModItems.ALE_YEAST) || bottom.is(ModItems.COOLED_WORT_BUCKET) ? 1 : 2;
     }
 
     @Override
@@ -156,11 +154,14 @@ public class FermenterBlockEntity extends MachineBlockEntity {
 
     @Override
     protected boolean isValidForSlot(int slot, ItemStack stack) {
-        return switch (slot) {
-            case SLOT_WORT_IN -> stack.is(ModItems.COOLED_WORT_BUCKET);
-            case SLOT_YEAST -> stack.is(ModItems.ALE_YEAST);
-            default -> false;
-        };
+        return accepts(this, slot, stack);
+    }
+
+    static boolean accepts(Container container, int slot, ItemStack stack) {
+        if (slot != SLOT_BOTTOM && slot != SLOT_TOP) return false;
+        ItemStack other = container.getItem(slot == SLOT_BOTTOM ? SLOT_TOP : SLOT_BOTTOM);
+        return (stack.is(ModItems.ALE_YEAST) && (other.isEmpty() || other.is(ModItems.COOLED_WORT_BUCKET)))
+                || (stack.is(ModItems.COOLED_WORT_BUCKET) && (other.isEmpty() || other.is(ModItems.ALE_YEAST)));
     }
 
     @Override
@@ -171,9 +172,11 @@ public class FermenterBlockEntity extends MachineBlockEntity {
     @Override
     public int getData(int index) {
         return switch (index) {
+            case DATA_MODE -> displayedMode();
+            case DATA_CAN_START -> canStart() ? 1 : 0;
             case DATA_TEMP -> Math.round(currentTemperature() * 10.0F);
             case DATA_STAGE -> stage;
-            case DATA_PROGRESS -> (int) (progress * 1000.0F / FERMENT_TIME);
+            case DATA_PROGRESS -> (int) (progress * 1000.0F / mode.duration);
             case DATA_AMBIENT -> ambientTenths();
             case DATA_OVERHEAT -> spoiled ? 1000 : spoilTicks * 1000 / OVERHEAT_TICKS;
             default -> 0;
@@ -216,6 +219,7 @@ public class FermenterBlockEntity extends MachineBlockEntity {
 
     @Override
     protected void saveMachine(CompoundTag tag, HolderLookup.Provider registries) {
+        tag.putBoolean("BottomFermentation", mode == Fermentation.BOTTOM);
         tag.putInt("Stage", stage);
         tag.putFloat("Progress", progress);
         tag.putInt("SpoilTicks", spoilTicks);
@@ -228,6 +232,7 @@ public class FermenterBlockEntity extends MachineBlockEntity {
 
     @Override
     protected void loadMachine(CompoundTag tag, HolderLookup.Provider registries) {
+        mode = tag.getBoolean("BottomFermentation") ? Fermentation.BOTTOM : Fermentation.TOP;
         stage = tag.getInt("Stage");
         progress = tag.getFloat("Progress");
         spoilTicks = tag.getInt("SpoilTicks");

@@ -1,7 +1,7 @@
 plugins {
     id 'fabric-loom' version '1.10.5'
 }
-version = '0.1.1'
+version = '0.1.2'
 group = 'com.pivomod'
 
 dependencies {
@@ -32,6 +32,9 @@ dependencies {
     // Loom strips nested JARs in dev. GlitchCore already ships these in production.
     runtimeOnly 'net.jodah:typetools:0.6.3'
     implementation 'com.electronwill.night-config:toml:3.6.7'
+    // Client-only. Loom removes Mod Menu's embedded Placeholder API in dev.
+    modLocalRuntime 'maven.modrinth:modmenu:6lgOkclV' // 11.0.5
+    modLocalRuntime 'maven.modrinth:placeholder-api:U5bhVym2'
     modCompileOnly 'mezz.jei:jei-1.21.1-fabric-api:19.21.2.313'
 }
 loom {
