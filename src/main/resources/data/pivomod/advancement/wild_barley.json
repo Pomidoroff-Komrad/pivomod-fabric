@@ -1,0 +1,30 @@
+{
+  "display": {
+    "icon": {
+      "id": "pivomod:barley_seeds"
+    },
+    "title": {
+      "translate": "advancement.pivomod.wild_barley.title"
+    },
+    "description": {
+      "translate": "advancement.pivomod.wild_barley.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_seeds": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "pivomod:barley_seeds"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "pivomod:root"
+}

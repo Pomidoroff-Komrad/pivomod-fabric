@@ -1,0 +1,31 @@
+{
+  "display": {
+    "icon": {
+      "id": "pivomod:beer_glass"
+    },
+    "title": {
+      "translate": "advancement.pivomod.first_pint.title"
+    },
+    "description": {
+      "translate": "advancement.pivomod.first_pint.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "drank": {
+      "trigger": "minecraft:consume_item",
+      "conditions": {
+        "item": {
+          "items": [
+            "pivomod:beer_bottle",
+            "pivomod:beer_glass"
+          ]
+        }
+      }
+    }
+  },
+  "parent": "pivomod:pale_ale"
+}

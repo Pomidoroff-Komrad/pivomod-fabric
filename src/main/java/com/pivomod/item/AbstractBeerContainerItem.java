@@ -1,0 +1,103 @@
+package com.pivomod.item;
+
+import com.pivomod.beer.BeerStyle;
+import com.pivomod.beer.BeerStyles;
+import com.pivomod.component.BeerData;
+import com.pivomod.registry.ModComponents;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Common base of the beer bottle and the beer glass: dynamic name by style, tooltips,
+ * and access to the BeerData component. See README.md.
+ */
+public abstract class AbstractBeerContainerItem extends Item {
+    protected AbstractBeerContainerItem(Properties properties) {
+        super(properties);
+    }
+
+    /** Full volume of the container in millilitres. */
+    public abstract int capacityMl();
+
+    /** Item left after the beer has been drunk. */
+    public abstract Item emptyContainer();
+
+    /** Translation key of the container line in the tooltip. */
+    protected abstract String containerTooltipKey();
+
+    /** BeerData of the stack, or a ready sample of the house pale ale if absent. */
+    public BeerData dataOf(ItemStack stack) {
+        return stack.getOrDefault(ModComponents.BEER_DATA, new BeerData(BeerStyles.PALE_ALE_ID, 0L, capacityMl()));
+    }
+
+    @Override
+    public Component getName(ItemStack stack) {
+        BeerData data = dataOf(stack);
+        if (data.isYoung()) {
+            return Component.translatable("item.pivomod.young_beer");
+        }
+        return BeerStyles.get(data.style()).displayName();
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        BeerData data = dataOf(stack);
+        BeerStyle style = BeerStyles.get(data.style());
+        tooltip.add(Component.translatable(containerTooltipKey()).withStyle(ChatFormatting.GRAY));
+        if (data.isYoung()) {
+            tooltip.add(Component.translatable("tooltip.pivomod.young_conditioning").withStyle(ChatFormatting.GOLD));
+            tooltip.add(Component.translatable("tooltip.pivomod.young_hint").withStyle(ChatFormatting.DARK_GRAY));
+            return;
+        }
+        tooltip.add(statsLine(style));
+        if (data.volumeMl() < capacityMl()) {
+            tooltip.add(Component.translatable("tooltip.pivomod.remaining", data.volumeMl()).withStyle(ChatFormatting.YELLOW));
+        }
+        if (style.id().equals(BeerStyles.SPOILED_ID)) {
+            tooltip.add(Component.translatable("tooltip.pivomod.spoiled_warning").withStyle(ChatFormatting.RED));
+        }
+        addControls(tooltip);
+    }
+
+    /**
+     * Plain-text stats line shared by tooltips and the book, e.g.
+     * "4.5% ABV, 32 IBU, 6 SRM" (localized). The book draws the beer colour swatch itself.
+     */
+    public static Component statsLine(BeerStyle style) {
+        return Component.translatable("tooltip.pivomod.stats",
+                String.format(Locale.ROOT, "%.1f", style.abv()), style.ibu(), style.srm()).withStyle(ChatFormatting.GRAY);
+    }
+
+    /**
+     * Finishes a drink from a stack of containers. With a single container the returned stack
+     * replaces the hand item (an empty container or a smaller portion). With several containers in
+     * one stack only the one being drunk changes: the rest stay full and the result is added to the
+     * inventory, or dropped when it is full.
+     */
+    protected ItemStack finishPortion(ItemStack stack, Player player, ItemStack resultForUsed) {
+        if (stack.getCount() <= 1) {
+            if (player instanceof ServerPlayer serverPlayer) {
+                serverPlayer.inventoryMenu.broadcastChanges();
+            }
+            return resultForUsed;
+        }
+        stack.shrink(1);
+        if (!player.getInventory().add(resultForUsed)) {
+            player.drop(resultForUsed, false);
+        }
+        if (player instanceof ServerPlayer serverPlayer) {
+            serverPlayer.inventoryMenu.broadcastChanges();
+        }
+        return stack;
+    }
+
+    protected abstract void addControls(List<Component> tooltip);
+}

@@ -1,0 +1,30 @@
+{
+  "display": {
+    "icon": {
+      "id": "pivomod:fermenter"
+    },
+    "title": {
+      "translate": "advancement.pivomod.fermenter.title"
+    },
+    "description": {
+      "translate": "advancement.pivomod.fermenter.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_fermenter": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "pivomod:fermenter"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "pivomod:cooled_wort"
+}

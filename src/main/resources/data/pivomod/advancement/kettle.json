@@ -1,0 +1,30 @@
+{
+  "display": {
+    "icon": {
+      "id": "pivomod:kettle"
+    },
+    "title": {
+      "translate": "advancement.pivomod.kettle.title"
+    },
+    "description": {
+      "translate": "advancement.pivomod.kettle.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_kettle": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "pivomod:kettle"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "pivomod:wort"
+}

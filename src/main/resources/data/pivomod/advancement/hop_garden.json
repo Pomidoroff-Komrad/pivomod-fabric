@@ -1,0 +1,30 @@
+{
+  "display": {
+    "icon": {
+      "id": "pivomod:hops"
+    },
+    "title": {
+      "translate": "advancement.pivomod.hop_garden.title"
+    },
+    "description": {
+      "translate": "advancement.pivomod.hop_garden.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_hops": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "pivomod:hops"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "pivomod:wild_hops"
+}

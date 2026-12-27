@@ -3,7 +3,9 @@
   "id": "pivomod",
   "version": "0.1.0",
   "name": "Pivomod",
-  "authors": ["Zitcher"],
+  "authors": [
+    "Zitcher"
+  ],
   "license": "All-Rights-Reserved",
   "environment": "*",
   "depends": {
@@ -11,5 +13,22 @@
     "fabric-api": "*",
     "minecraft": "1.21.1",
     "java": ">=21"
-  }
+  },
+  "entrypoints": {
+    "main": [
+      "com.pivomod.Pivomod"
+    ],
+    "client": [
+      "com.pivomod.client.ClientRegistration"
+    ],
+    "fabric-gametest": [
+      "com.pivomod.gametest.PivomodGameTests"
+    ],
+    "jei_mod_plugin": [
+      "com.pivomod.compat.jei.PivomodJeiPlugin"
+    ]
+  },
+  "mixins": [
+    "pivomod.mixins.json"
+  ]
 }

@@ -1,0 +1,30 @@
+{
+  "display": {
+    "icon": {
+      "id": "pivomod:green_beer_bucket"
+    },
+    "title": {
+      "translate": "advancement.pivomod.green_beer.title"
+    },
+    "description": {
+      "translate": "advancement.pivomod.green_beer.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_green": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "pivomod:green_beer_bucket"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "pivomod:fermenter"
+}

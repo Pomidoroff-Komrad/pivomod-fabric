@@ -1,0 +1,30 @@
+{
+  "display": {
+    "icon": {
+      "id": "pivomod:bottling_table"
+    },
+    "title": {
+      "translate": "advancement.pivomod.bottling_table.title"
+    },
+    "description": {
+      "translate": "advancement.pivomod.bottling_table.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_table": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "pivomod:bottling_table"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "pivomod:green_beer"
+}

@@ -1,0 +1,35 @@
+{
+  "display": {
+    "icon": {
+      "id": "pivomod:beer_glass"
+    },
+    "title": {
+      "translate": "advancement.pivomod.pale_ale.title"
+    },
+    "description": {
+      "translate": "advancement.pivomod.pale_ale.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_pale_ale": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "pivomod:beer_bottle",
+            "components": {
+              "pivomod:beer_data": {
+                "style": "pivomod:pale_ale"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "parent": "pivomod:bottled"
+}

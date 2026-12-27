@@ -1,0 +1,30 @@
+{
+  "display": {
+    "icon": {
+      "id": "pivomod:hop_rhizome"
+    },
+    "title": {
+      "translate": "advancement.pivomod.wild_hops.title"
+    },
+    "description": {
+      "translate": "advancement.pivomod.wild_hops.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_rhizome": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "pivomod:hop_rhizome"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "pivomod:root"
+}

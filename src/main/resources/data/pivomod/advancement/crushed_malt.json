@@ -1,0 +1,30 @@
+{
+  "display": {
+    "icon": {
+      "id": "pivomod:crushed_malt"
+    },
+    "title": {
+      "translate": "advancement.pivomod.crushed_malt.title"
+    },
+    "description": {
+      "translate": "advancement.pivomod.crushed_malt.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_crushed": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "pivomod:crushed_malt"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "pivomod:first_malt"
+}

@@ -1,0 +1,30 @@
+{
+  "display": {
+    "icon": {
+      "id": "pivomod:wort_bucket"
+    },
+    "title": {
+      "translate": "advancement.pivomod.wort.title"
+    },
+    "description": {
+      "translate": "advancement.pivomod.wort.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_wort": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "pivomod:wort_bucket"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "pivomod:dough_in"
+}

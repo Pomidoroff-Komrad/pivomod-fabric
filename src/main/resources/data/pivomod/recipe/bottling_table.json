@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "P": {
+      "tag": "minecraft:planks"
+    },
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "B": {
+      "item": "minecraft:bucket"
+    },
+    "F": {
+      "tag": "minecraft:wooden_fences"
+    }
+  },
+  "pattern": [
+    "PPP",
+    "GBG",
+    "FFF"
+  ],
+  "result": {
+    "count": 1,
+    "id": "pivomod:bottling_table"
+  }
+}

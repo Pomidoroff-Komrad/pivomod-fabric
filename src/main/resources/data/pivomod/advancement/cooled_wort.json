@@ -1,0 +1,30 @@
+{
+  "display": {
+    "icon": {
+      "id": "pivomod:cooled_wort_bucket"
+    },
+    "title": {
+      "translate": "advancement.pivomod.cooled_wort.title"
+    },
+    "description": {
+      "translate": "advancement.pivomod.cooled_wort.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_cooled": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "pivomod:cooled_wort_bucket"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "pivomod:kettle"
+}

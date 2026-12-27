@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:bread"
+    },
+    {
+      "item": "minecraft:sugar"
+    },
+    {
+      "item": "pivomod:empty_bottle"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "pivomod:ale_yeast"
+  }
+}

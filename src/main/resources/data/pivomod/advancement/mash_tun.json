@@ -1,0 +1,30 @@
+{
+  "display": {
+    "icon": {
+      "id": "pivomod:mash_tun"
+    },
+    "title": {
+      "translate": "advancement.pivomod.mash_tun.title"
+    },
+    "description": {
+      "translate": "advancement.pivomod.mash_tun.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_mash_tun": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "pivomod:mash_tun"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "pivomod:crushed_malt"
+}

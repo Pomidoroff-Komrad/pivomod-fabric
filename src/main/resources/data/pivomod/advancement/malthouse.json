@@ -1,0 +1,30 @@
+{
+  "display": {
+    "icon": {
+      "id": "pivomod:malthouse"
+    },
+    "title": {
+      "translate": "advancement.pivomod.malthouse.title"
+    },
+    "description": {
+      "translate": "advancement.pivomod.malthouse.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_malthouse": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "pivomod:malthouse"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "pivomod:root"
+}
