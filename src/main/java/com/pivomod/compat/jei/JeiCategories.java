@@ -1,5 +1,6 @@
 package com.pivomod.compat.jei;
 
+import com.pivomod.beer.BeerStyles;
 import com.pivomod.compat.jei.JeiRecipes.BoilingRecipe;
 import com.pivomod.compat.jei.JeiRecipes.BottlingRecipe;
 import com.pivomod.compat.jei.JeiRecipes.FermentingRecipe;
@@ -12,6 +13,7 @@ import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -113,9 +115,9 @@ class FermentingCategory extends AbstractBrewingCategory<FermentingRecipe> {
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, FermentingRecipe recipe, IFocusGroup focuses) {
-        builder.addSlot(RecipeIngredientRole.INPUT, 10, 8).addItemStack(JeiStacks.cooledWortBucket()).setStandardSlotBackground();
-        builder.addSlot(RecipeIngredientRole.INPUT, 10, 32).addItemStack(new ItemStack(ModItems.ALE_YEAST)).setStandardSlotBackground();
-        builder.addSlot(RecipeIngredientRole.OUTPUT, 108, 8).addItemStack(JeiStacks.greenBeerBucket()).setOutputSlotBackground();
+        builder.addSlot(RecipeIngredientRole.INPUT, 10, recipe.bottom() ? 8 : 32).addItemStack(JeiStacks.cooledWortBucket()).setStandardSlotBackground();
+        builder.addSlot(RecipeIngredientRole.INPUT, 10, recipe.bottom() ? 32 : 8).addItemStack(new ItemStack(ModItems.ALE_YEAST)).setStandardSlotBackground();
+        builder.addSlot(RecipeIngredientRole.OUTPUT, 108, 8).addItemStack(JeiStacks.greenBeerBucket(recipe.bottom())).setOutputSlotBackground();
         builder.addSlot(RecipeIngredientRole.OUTPUT, 108, 32).addItemStack(new ItemStack(ModItems.ALE_YEAST)).setOutputSlotBackground();
     }
 
@@ -126,8 +128,9 @@ class FermentingCategory extends AbstractBrewingCategory<FermentingRecipe> {
 
     @Override
     protected void drawLines(FermentingRecipe recipe, GuiGraphics graphics) {
-        text(graphics, "18\u201322 \u00B0C (vessel self-heats +3.5 \u00B0C)", 8, 58);
-        text(graphics, "2.5 in-game days; yeast is harvested back", 8, 69);
+        String mode = recipe.bottom() ? "bottom" : "top";
+        text(graphics, Component.translatable("jei.pivomod.ferment." + mode).getString(), 8, 58);
+        text(graphics, Component.translatable("jei.pivomod.ferment.start").getString(), 8, 69);
     }
 }
 
@@ -138,16 +141,17 @@ class BottlingCategory extends AbstractBrewingCategory<BottlingRecipe> {
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, BottlingRecipe recipe, IFocusGroup focuses) {
+        var style = recipe.bottom() ? BeerStyles.PALE_LAGER_ID : BeerStyles.PALE_ALE_ID;
         if (!recipe.pouring()) {
-            builder.addSlot(RecipeIngredientRole.INPUT, 10, 8).addItemStack(JeiStacks.greenBeerBucket()).setStandardSlotBackground();
+            builder.addSlot(RecipeIngredientRole.INPUT, 10, 8).addItemStack(JeiStacks.greenBeerBucket(recipe.bottom())).setStandardSlotBackground();
             builder.addSlot(RecipeIngredientRole.INPUT, 10, 32).addItemStack(new ItemStack(Items.SUGAR)).setStandardSlotBackground();
             builder.addSlot(RecipeIngredientRole.INPUT, 34, 32).addItemStack(new ItemStack(ModItems.EMPTY_BOTTLE, 2)).setStandardSlotBackground();
-            builder.addSlot(RecipeIngredientRole.OUTPUT, 108, 8).addItemStack(paleAleBottle(2)).setOutputSlotBackground();
+            builder.addSlot(RecipeIngredientRole.OUTPUT, 108, 8).addItemStack(JeiStacks.bottle(style, 2)).setOutputSlotBackground();
             builder.addSlot(RecipeIngredientRole.OUTPUT, 108, 32).addItemStack(new ItemStack(Items.BUCKET)).setOutputSlotBackground();
         } else {
-            builder.addSlot(RecipeIngredientRole.INPUT, 10, 8).addItemStack(paleAleBottle(1)).setStandardSlotBackground();
+            builder.addSlot(RecipeIngredientRole.INPUT, 10, 8).addItemStack(JeiStacks.bottle(style, 1)).setStandardSlotBackground();
             builder.addSlot(RecipeIngredientRole.INPUT, 10, 32).addItemStack(new ItemStack(ModItems.EMPTY_GLASS, 2)).setStandardSlotBackground();
-            builder.addSlot(RecipeIngredientRole.OUTPUT, 108, 8).addItemStack(JeiStacks.glass(com.pivomod.beer.BeerStyles.PALE_ALE_ID, 2)).setOutputSlotBackground();
+            builder.addSlot(RecipeIngredientRole.OUTPUT, 108, 8).addItemStack(JeiStacks.glass(style, 2)).setOutputSlotBackground();
             builder.addSlot(RecipeIngredientRole.OUTPUT, 108, 32).addItemStack(new ItemStack(ModItems.EMPTY_BOTTLE)).setOutputSlotBackground();
         }
     }

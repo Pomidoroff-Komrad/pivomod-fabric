@@ -61,8 +61,10 @@ public class PivomodJeiPlugin implements IModPlugin {
         registration.addRecipes(MALTING, List.of(new MaltingRecipe(1), new MaltingRecipe(8)));
         registration.addRecipes(MASHING, List.of(new MashingRecipe()));
         registration.addRecipes(BOILING, List.of(new BoilingRecipe()));
-        registration.addRecipes(FERMENTING, List.of(new FermentingRecipe()));
-        registration.addRecipes(BOTTLING, List.of(new BottlingRecipe(false), new BottlingRecipe(true)));
+        registration.addRecipes(FERMENTING, List.of(new FermentingRecipe(false), new FermentingRecipe(true)));
+        registration.addRecipes(BOTTLING, List.of(
+                new BottlingRecipe(false, false), new BottlingRecipe(false, true),
+                new BottlingRecipe(true, false), new BottlingRecipe(true, true)));
 
         registration.addIngredientInfo(JeiStacks.bottle(BeerStyles.PALE_ALE_ID, 1), VanillaTypes.ITEM_STACK,
                 Component.translatable("jei.pivomod.info.pale_ale"));

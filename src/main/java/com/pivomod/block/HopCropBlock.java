@@ -6,7 +6,7 @@ import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.CropBlock;
 
 /** Cultivated hops. Planted with a hop rhizome, 8 stages like wheat. */
-public class HopCropBlock extends CropBlock {
+public class HopCropBlock extends BrewingCropBlock {
     public HopCropBlock(Properties properties) {
         super(properties);
     }

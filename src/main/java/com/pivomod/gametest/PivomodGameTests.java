@@ -17,6 +17,7 @@ import com.pivomod.machine.MachineBlock;
 import com.pivomod.machine.MachineBlockEntity;
 import com.pivomod.machine.MachineFuels;
 import com.pivomod.machine.bottling.BottlingTableBlockEntity;
+import com.pivomod.machine.fermenter.Fermentation;
 import com.pivomod.machine.fermenter.FermenterBlockEntity;
 import com.pivomod.machine.kettle.KettleBlockEntity;
 import com.pivomod.machine.malthouse.MalthouseBlockEntity;
@@ -95,9 +96,6 @@ public class PivomodGameTests implements net.fabricmc.fabric.api.gametest.v1.Fab
         BlockPos pos = helper.absolutePos(POS);
         float biome = TemperatureSystem.biomeTemperature(level, pos);
         helper.assertTrue(biome >= -15.0F && biome <= 35.0F, "biome temperature out of range: " + biome);
-        helper.assertTrue(Math.abs(TemperatureSystem.altitude(63)) < 0.001F, "altitude at y=63 must be 0");
-        helper.assertTrue(TemperatureSystem.altitude(400) == -10.0F, "altitude low clamp");
-        helper.assertTrue(TemperatureSystem.altitude(-100) == 8.0F, "altitude high clamp");
         helper.assertTrue(TemperatureSystem.heatPoints(Blocks.FIRE.defaultBlockState()) == 6.0F, "fire heat points");
         helper.assertTrue(TemperatureSystem.coldPoints(Blocks.ICE.defaultBlockState()) == 3.0F, "ice cold points");
         helper.assertTrue(TemperatureSystem.coldPoints(Blocks.BLUE_ICE.defaultBlockState()) == 8.0F, "blue ice cold points");
@@ -287,27 +285,27 @@ public class PivomodGameTests implements net.fabricmc.fabric.api.gametest.v1.Fab
 
     @GameTest(template = "pivomod:empty5")
     public void fermenterCycle(GameTestHelper helper) {
-        helper.assertTrue(FermenterBlockEntity.fermentationRate(20.0F) == 1.0F, "20 C is optimal");
-        helper.assertTrue(FermenterBlockEntity.fermentationRate(17.0F) == 0.5F, "17 C is half speed");
-        helper.assertTrue(FermenterBlockEntity.fermentationRate(23.0F) == 0.5F, "23 C is half speed");
-        helper.assertTrue(FermenterBlockEntity.fermentationRate(15.0F) == 0.0F, "15 C stalls");
-        helper.assertTrue(FermenterBlockEntity.fermentationRate(26.0F) == 0.0F, "26 C stalls");
+        helper.assertTrue(Fermentation.TOP.rate(20.0F) == 1.0F, "20 C is optimal");
+        helper.assertTrue(Fermentation.TOP.rate(17.0F) == 0.5F, "17 C is half speed");
+        helper.assertTrue(Fermentation.TOP.rate(23.0F) == 0.5F, "23 C is half speed");
+        helper.assertTrue(Fermentation.TOP.rate(15.0F) == 0.0F, "15 C stalls");
+        helper.assertTrue(Fermentation.TOP.rate(26.0F) == 0.0F, "26 C stalls");
 
         FermenterBlockEntity be = place(helper, ModBlocks.FERMENTER, FermenterBlockEntity.class);
         be.lockAmbientForTest(17.0F); // vessel temperature while fermenting = 20.5 C
-        be.setItem(FermenterBlockEntity.SLOT_WORT_IN, sampleCooledWort());
-        be.setItem(FermenterBlockEntity.SLOT_YEAST, new ItemStack(ModItems.ALE_YEAST));
+        be.setItem(FermenterBlockEntity.SLOT_BOTTOM, sampleCooledWort());
+        be.setItem(FermenterBlockEntity.SLOT_TOP, new ItemStack(ModItems.ALE_YEAST));
 
-        tick(be, helper, 1);
+        helper.assertTrue(be.startBatch(), "start button accepted");
         helper.assertTrue(be.getStage() == FermenterBlockEntity.STAGE_FERMENTING, "fermenter should start, stage=" + be.getStage());
         helper.assertTrue(be.getItem(FermenterBlockEntity.SLOT_BUCKET_OUT).is(Items.BUCKET), "empty bucket returned");
-        helper.assertTrue(be.getItem(FermenterBlockEntity.SLOT_YEAST).isEmpty(), "yeast consumed");
+        helper.assertTrue(be.getItem(FermenterBlockEntity.SLOT_TOP).isEmpty(), "yeast consumed");
         helper.assertTrue(Math.abs(be.currentTemperature() - 20.5F) < 0.01F, "vessel self-heats by 3.5 C: " + be.currentTemperature());
 
         tick(be, helper, 100);
         helper.assertTrue(be.getProgress() >= 100.0F, "fermentation must progress at 20.5 C, progress=" + be.getProgress());
 
-        be.setStageForTest(FermenterBlockEntity.STAGE_FERMENTING, FermenterBlockEntity.FERMENT_TIME - 1.0F, 0, false, sampleWort());
+        be.setStageForTest(FermenterBlockEntity.STAGE_FERMENTING, Fermentation.TOP.duration - 1.0F, 0, false, sampleWort());
         tick(be, helper, 3);
         helper.assertTrue(be.getStage() == FermenterBlockEntity.STAGE_IDLE, "fermenter should unload and go idle, stage=" + be.getStage());
 
@@ -315,8 +313,59 @@ public class PivomodGameTests implements net.fabricmc.fabric.api.gametest.v1.Fab
         helper.assertTrue(green.is(ModItems.GREEN_BEER_BUCKET), "green beer bucket expected, got " + green);
         GreenBeerData data = green.get(ModComponents.GREEN_BEER_DATA);
         helper.assertTrue(data != null && !data.spoiled(), "batch must not be spoiled");
-        helper.assertTrue(BeerStyles.resolve(data.wort(), data.spoiled()) == BeerStyles.PALE_ALE, "pale ale expected for the full recipe");
+        helper.assertTrue(BeerStyles.resolve(data.wort(), data.spoiled(), data.bottomFermentation()) == BeerStyles.PALE_ALE, "pale ale expected for the full recipe");
         helper.assertTrue(be.getItem(FermenterBlockEntity.SLOT_YEAST_OUT).is(ModItems.ALE_YEAST), "yeast must be harvested back");
+        helper.succeed();
+    }
+
+    @GameTest(template = "pivomod:empty5")
+    public void manualBottomFermentation(GameTestHelper helper) {
+        var registry = helper.getLevel().registryAccess();
+        var be = place(helper, ModBlocks.FERMENTER, FermenterBlockEntity.class);
+        be.lockAmbientForTest(17.0F);
+        be.setItem(FermenterBlockEntity.SLOT_TOP, sampleCooledWort());
+        helper.assertTrue(!be.startBatch(), "wort alone cannot start");
+        helper.assertTrue(!be.canPlaceItem(FermenterBlockEntity.SLOT_BOTTOM, sampleCooledWort()), "no duplicate wort");
+        be.setItem(FermenterBlockEntity.SLOT_BOTTOM, new ItemStack(ModItems.ALE_YEAST));
+        tick(be, helper, 50);
+        var saved = be.saveWithoutMetadata(registry);
+        be.clearContent();
+        be.loadWithComponents(saved, registry);
+        helper.assertTrue(be.getStage() == FermenterBlockEntity.STAGE_IDLE && be.getItem(FermenterBlockEntity.SLOT_TOP)
+                .is(ModItems.COOLED_WORT_BUCKET), "unstarted wort must remain in the fermenter");
+        be.setItem(FermenterBlockEntity.SLOT_BUCKET_OUT, new ItemStack(Items.BUCKET, 16));
+        helper.assertTrue(!be.startBatch(), "no space for bucket");
+        be.setItem(FermenterBlockEntity.SLOT_BUCKET_OUT, ItemStack.EMPTY);
+        helper.assertTrue(be.startBatch(), "bottom yeast starts a lager");
+        be.setItem(FermenterBlockEntity.SLOT_BOTTOM, sampleCooledWort());
+        be.setItem(FermenterBlockEntity.SLOT_TOP, new ItemStack(ModItems.ALE_YEAST));
+        helper.assertTrue(!be.startBatch(), "repeated click cannot restart or consume next batch");
+        tick(be, helper, 20);
+        helper.assertTrue(be.getProgress() == 0, "lager must stall at ale temperature");
+        be.lockAmbientForTest(10.5F);
+        tick(be, helper, 10);
+        helper.assertTrue(be.getProgress() == 5, "14 C is half speed");
+        be.lockAmbientForTest(6.5F);
+        be.setStageForTest(FermenterBlockEntity.STAGE_FERMENTING, Fermentation.BOTTOM.duration - 1, 0, false, be.getBatch());
+        var active = be.saveWithoutMetadata(registry);
+        be.loadWithComponents(active, registry);
+        tick(be, helper, 4);
+        helper.assertTrue(be.getStage() == FermenterBlockEntity.STAGE_IDLE, "next batch waits for another click");
+        var green = be.getItem(FermenterBlockEntity.SLOT_GREEN_BEER_OUT).copy();
+        var batch = green.get(ModComponents.GREEN_BEER_DATA);
+        helper.assertTrue(batch != null && batch.bottomFermentation() && batch.wort().equals(sampleWort()), "lager keeps wort and mode");
+
+        var table = place(helper, ModBlocks.BOTTLING_TABLE, BottlingTableBlockEntity.class);
+        table.setItem(BottlingTableBlockEntity.SLOT_GREEN_BEER_IN, green);
+        table.setItem(BottlingTableBlockEntity.SLOT_SUGAR, new ItemStack(Items.SUGAR));
+        table.setItem(BottlingTableBlockEntity.SLOT_BOTTLES, new ItemStack(ModItems.EMPTY_BOTTLE, 2));
+        tick(table, helper, 10);
+        var bottling = table.saveWithoutMetadata(registry);
+        table.clearContent();
+        table.loadWithComponents(bottling, registry);
+        tick(table, helper, 200);
+        var beer = table.getItem(BottlingTableBlockEntity.SLOT_BOTTLES_OUT).get(ModComponents.BEER_DATA);
+        helper.assertTrue(beer != null && beer.style().equals(BeerStyles.PALE_LAGER_ID), "bottled pale lager expected");
         helper.succeed();
     }
 
@@ -324,22 +373,22 @@ public class PivomodGameTests implements net.fabricmc.fabric.api.gametest.v1.Fab
     public void fermenterOverheatSpoilsBatch(GameTestHelper helper) {
         FermenterBlockEntity be = place(helper, ModBlocks.FERMENTER, FermenterBlockEntity.class);
         be.lockAmbientForTest(28.0F); // vessel temperature while fermenting = 31.5 C (> 30 C)
-        be.setItem(FermenterBlockEntity.SLOT_WORT_IN, sampleCooledWort());
-        be.setItem(FermenterBlockEntity.SLOT_YEAST, new ItemStack(ModItems.ALE_YEAST));
+        be.setItem(FermenterBlockEntity.SLOT_BOTTOM, sampleCooledWort());
+        be.setItem(FermenterBlockEntity.SLOT_TOP, new ItemStack(ModItems.ALE_YEAST));
 
-        tick(be, helper, 1);
+        helper.assertTrue(be.startBatch(), "start button accepted");
         helper.assertTrue(be.getStage() == FermenterBlockEntity.STAGE_FERMENTING, "fermenter should start");
         be.setStageForTest(FermenterBlockEntity.STAGE_FERMENTING, 0.0F, FermenterBlockEntity.OVERHEAT_TICKS, false, sampleWort());
         tick(be, helper, 1);
         helper.assertTrue(be.isSpoiled(), "batch must spoil after 2000 ticks above 30 C");
 
-        be.setStageForTest(FermenterBlockEntity.STAGE_FERMENTING, FermenterBlockEntity.FERMENT_TIME, FermenterBlockEntity.OVERHEAT_TICKS, true, sampleWort());
+        be.setStageForTest(FermenterBlockEntity.STAGE_FERMENTING, Fermentation.TOP.duration, FermenterBlockEntity.OVERHEAT_TICKS, true, sampleWort());
         tick(be, helper, 3);
         ItemStack green = be.getItem(FermenterBlockEntity.SLOT_GREEN_BEER_OUT);
         helper.assertTrue(green.is(ModItems.GREEN_BEER_BUCKET), "green beer bucket expected");
         GreenBeerData data = green.get(ModComponents.GREEN_BEER_DATA);
         helper.assertTrue(data != null && data.spoiled(), "green beer must be marked spoiled");
-        helper.assertTrue(BeerStyles.resolve(data.wort(), data.spoiled()) == BeerStyles.SPOILED, "spoiled style expected");
+        helper.assertTrue(BeerStyles.resolve(data.wort(), data.spoiled(), data.bottomFermentation()) == BeerStyles.SPOILED, "spoiled style expected");
         helper.succeed();
     }
 

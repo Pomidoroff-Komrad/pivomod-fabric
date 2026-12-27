@@ -17,10 +17,10 @@ public final class JeiRecipes {
     public record BoilingRecipe() {
     }
 
-    public record FermentingRecipe() {
+    public record FermentingRecipe(boolean bottom) {
     }
 
     /** pouring == false: bottling table; pouring == true: bottle -> two glasses. */
-    public record BottlingRecipe(boolean pouring) {
+    public record BottlingRecipe(boolean pouring, boolean bottom) {
     }
 }

@@ -33,9 +33,9 @@ final class JeiStacks {
         return stack;
     }
 
-    static ItemStack greenBeerBucket() {
+    static ItemStack greenBeerBucket(boolean bottom) {
         ItemStack stack = of(ModItems.GREEN_BEER_BUCKET, 1);
-        stack.set(ModComponents.GREEN_BEER_DATA, new GreenBeerData(sampleWort(), false));
+        stack.set(ModComponents.GREEN_BEER_DATA, new GreenBeerData(sampleWort(), false, bottom));
         return stack;
     }
 

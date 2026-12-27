@@ -9,7 +9,15 @@ import net.minecraft.client.gui.LayeredDraw;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.Level;
+import sereneseasons.api.season.SeasonHelper;
+import sereneseasons.init.ModConfig;
+import sereneseasons.init.ModTags;
+
+import java.util.Locale;
 
 /**
  * Always-visible thermometer in the top-left corner of the HUD: icon + current ambient
@@ -21,6 +29,8 @@ public class ThermometerLayer implements LayeredDraw.Layer {
     private float cachedTemp = 15.0F;
     private long lastCalc = Long.MIN_VALUE;
     private BlockPos lastPos;
+    private ResourceKey<Level> lastDimension;
+    private Component season = Component.empty();
 
     @Override
     public void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
@@ -32,7 +42,18 @@ public class ThermometerLayer implements LayeredDraw.Layer {
         }
         long gameTime = level.getGameTime();
         BlockPos pos = player.blockPosition();
-        if (lastPos == null || gameTime - lastCalc >= 10 || lastPos.distManhattan(pos) > 3) {
+        if (level.dimension() != lastDimension || gameTime < lastCalc || gameTime - lastCalc >= 10 || !pos.equals(lastPos)) {
+            lastDimension = level.dimension();
+            var biome = level.getBiome(pos);
+            if (ModConfig.seasons.isDimensionWhitelisted(level.dimension()) && !biome.is(ModTags.Biomes.BLACKLISTED_BIOMES)) {
+                var state = SeasonHelper.getSeasonState(level);
+                String name = SeasonHelper.usesTropicalSeasons(biome)
+                        ? state.getTropicalSeason().name().toLowerCase(Locale.ROOT)
+                        : state.getSubSeason().getSerializedName();
+                season = Component.translatable("desc.sereneseasons." + name);
+            } else {
+                season = Component.empty();
+            }
             cachedTemp = TemperatureSystem.ambient(level, pos);
             lastCalc = gameTime;
             lastPos = pos;
@@ -40,7 +61,9 @@ public class ThermometerLayer implements LayeredDraw.Layer {
 
         int x = 6;
         int y = 6;
-        int width = 54;
+        String text = Math.round(cachedTemp) + "\u00B0C";
+        int seasonStart = Math.max(55, 24 + minecraft.font.width(text));
+        int width = season.getString().isEmpty() ? seasonStart : seasonStart + 5 + minecraft.font.width(season);
         int height = 22;
         int color = MachineScreen.hudColor(cachedTemp) | 0xFF000000;
 
@@ -57,7 +80,7 @@ public class ThermometerLayer implements LayeredDraw.Layer {
         graphics.fill(x + 7, y + 14, x + 14, y + 20, color);
         graphics.fill(x + 8, y + 13, x + 13, y + 21, color);
 
-        String text = Math.round(cachedTemp) + "\u00B0C";
         graphics.drawString(minecraft.font, text, x + 19, y + 7, color, false);
+        graphics.drawString(minecraft.font, season, x + seasonStart, y + 7, 0xFFEADAB9, false);
     }
 }
