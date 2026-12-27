@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "pivomod",
+  "version": "0.1.0",
+  "name": "Pivomod",
+  "authors": ["Zitcher"],
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "depends": {
+    "fabricloader": ">=0.16.14",
+    "fabric-api": "*",
+    "minecraft": "1.21.1",
+    "java": ">=21"
+  }
+}
