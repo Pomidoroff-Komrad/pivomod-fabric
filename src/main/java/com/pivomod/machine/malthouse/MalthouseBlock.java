@@ -25,4 +25,14 @@ public class MalthouseBlock extends MachineBlock {
     public float heatOutput() {
         return 3.0F;
     }
+
+    @Override
+    protected int footprintWidth() {
+        return 2;
+    }
+
+    @Override
+    protected int footprintDepth() {
+        return 2;
+    }
 }

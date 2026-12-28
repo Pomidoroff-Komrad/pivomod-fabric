@@ -33,13 +33,38 @@ def chest(x, z, items):
             c(f"item replace block {x} {Y} {z} container.{i} with {item}")
 
 
+# Multiblock footprints of the machines in their north-facing orientation:
+# (width along +x, depth along +z) relative to the controller cell.
+MACHINE_FOOTPRINTS = {
+    "malthouse": (2, 2),
+    "mill": (2, 1),
+    "mash_tun": (2, 2),
+    "kettle": (2, 2),
+    "fermenter": (2, 2),
+    "bottling_table": (2, 1),
+}
+
+
+def machine(x, y, z, kind, facing="north"):
+    width, depth = MACHINE_FOOTPRINTS[kind]
+    cells = []
+    for dz in range(depth):
+        for dx in range(width):
+            cells.append((dx, dz))
+    # Controller is part=0 at the station cell; the rest of the footprint extends +x/+z
+    # (for facing=north). The blockstate rotation matches the game's 2x2/2x1 models.
+    c(f"setblock {x} {y} {z} pivomod:{kind}[facing={facing},lit=false,part=0]")
+    for part, (dx, dz) in enumerate(cells[1:], start=1):
+        c(f"setblock {x + dx} {y} {z + dz} pivomod:{kind}[facing={facing},lit=false,part={part}]")
+
+
 def station(x, z, kind, title, lines, items, facing_south=True):
     rotation = 0 if facing_south else 8
     sign(x - 2, z, Y, rotation, [title] + lines)
     if kind == "crafting":
         c(f"setblock {x} {Y} {z} minecraft:crafting_table")
     elif kind != "none":
-        c(f"setblock {x} {Y} {z} pivomod:{kind}")
+        machine(x, Y, z, kind)
     chest(x + 2, z, items)
 
 
@@ -170,8 +195,8 @@ station(-7, -12, "mill", "МЕЛЬНИЦА", [
 
 station(7, -12, "mash_tun", "ЗАТОРНИК", [
     "Солод + вода + уголь",
-    "Весёлка при 60 °C",
-    "Термостат 64–65 °C",
+    "Сам нагреется до 60 °C",
+    "Сам осахарит и отфильтрует",
 ], [
     ("pivomod:crushed_malt", 8),
     ("pivomod:crushed_dark_malt", 8),
@@ -180,7 +205,6 @@ station(7, -12, "mash_tun", "ЗАТОРНИК", [
     ("minecraft:water_bucket", 1),
     ("minecraft:water_bucket", 1),
     ("minecraft:coal", 16),
-    ("pivomod:mash_paddle", 1),
 ])
 
 station(21, -12, "kettle", "КОТЁЛ", [
@@ -285,7 +309,6 @@ station(21, 12, "none", "ДЕГУСТАЦИЯ", [
 chest(-4, 2, [
     ("pivomod:brewers_book", 1),
     ("pivomod:thermometer", 1),
-    ("pivomod:mash_paddle", 1),
     ("pivomod:heat_lamp", 4),
     ("pivomod:orange_sapling", 2),
     ("pivomod:barley_seeds", 8),
@@ -309,21 +332,20 @@ for x in range(-24, -8):
 # cold mash tun
 station(-20, -20, "mash_tun", "ХОЛОД: ЗАТОРНИК", [
     "Лёд вокруг — мороз",
-    "Термостат держит",
-    "64–65 °C даже тут",
+    "Заторник сам",
+    "нагреется и сварит",
 ], [
     ("pivomod:crushed_malt", 4),
     ("pivomod:crushed_roasted_malt", 4),
     ("minecraft:water_bucket", 1),
     ("minecraft:water_bucket", 1),
     ("minecraft:coal", 8),
-    ("pivomod:mash_paddle", 1),
 ], facing_south=True)
 # cold fermenter
 station(-13, -20, "fermenter", "ХОЛОД: ФЕРМЕНТЕР", [
-    "Холод: брожение",
-    "встанет на паузу",
-    "Согрейте огнём",
+    "Ферментер работает",
+    "в любом климате",
+    "Температура не важна",
 ], [
     hopped(1, 1), hopped(1, 1),
     ("pivomod:ale_yeast", 4),
@@ -347,7 +369,7 @@ for x, z in [(9, -23), (17, -23), (9, -17), (17, -17)]:
 # hot fermenter
 station(13, -20, "fermenter", "ЖАРА: ФЕРМЕНТЕР", [
     "Жара: сосуд >30 °C",
-    "Через 100 с — скисание",
+    "Через 100 с — скиснет",
     "Проверьте скисание",
 ], [
     hopped(1, 1), hopped(1, 1),
@@ -373,9 +395,10 @@ for x in list(range(-31, -24)) + list(range(-23, -16)):
             c(f"setblock {x} -61 {z} minecraft:farmland[moisture=7]")
             crop = "barley_crop" if x < -24 else "hop_crop"
             c(f"setblock {x} {Y} {z} pivomod:{crop}[age=7]")
-# heat lamps over the plots: crops near one lamp get quality 1, between two lamps quality 2
+# heat lamps hanging from the glass ceiling above the plots: crops near one lamp get
+# quality 1, between two lamps quality 2 (lamp at y=-57 is 3 blocks above the crops at y=-60)
 for lx, lz in [(-30, 21), (-25, 21), (-22, 21), (-17, 21)]:
-    c(f"setblock {lx} -59 {lz} pivomod:heat_lamp")
+    c(f"setblock {lx} -57 {lz} pivomod:heat_lamp[facing=down]")
 sign(-24, 16, Y, 8, ["ТЕПЛИЦА", "Грядки ячменя и хмеля", "Лампы: рост x2-x3, качество", "Крыша: рост зимой"])
 
 # orchard: orange trees
@@ -401,9 +424,14 @@ for cx, cz in [(12, 20), (19, 20), (26, 20), (15, 25), (22, 25)]:
     orange_tree(cx, cz)
 c(f"setblock 30 {Y} 25 pivomod:orange_sapling")
 sign(18, 16, Y, 8, ["АПЕЛЬСИНОВАЯ РОЩА", "Ломайте листву:", "апельсины и саженцы", "5 апельсинов + бутылка"])
-# a couple of spare heat lamps on the south path for experimenting
+# spare heat lamps on the south path: two standing on the ground, one on a wall, one
+# hanging from a ceiling block, so all mounting orientations can be tried right away
 for lx in (-12, -6):
-    c(f"setblock {lx} {Y} 15 pivomod:heat_lamp")
+    c(f"setblock {lx} {Y} 15 pivomod:heat_lamp[facing=up]")
+c(f"setblock -10 {Y} 16 minecraft:stone_bricks")
+c(f"setblock -10 {Y} 15 pivomod:heat_lamp[facing=north]")
+c(f"setblock 4 {Y + 1} 15 minecraft:stone")
+c(f"setblock 4 {Y} 15 pivomod:heat_lamp[facing=down]")
 
 # ============================================================================
 # 9. World setup

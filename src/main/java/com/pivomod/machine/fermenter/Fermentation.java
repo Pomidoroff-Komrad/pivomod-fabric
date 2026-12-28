@@ -1,23 +1,18 @@
 package com.pivomod.machine.fermenter;
 
-/** Temperature ranges are measured inside the vessel. Durations use game ticks. */
+/**
+ * Fermentation mode and duration in game ticks. Fermentation runs on its own once started:
+ * the player only chooses top (ale) or bottom (lager) fermentation by yeast slot placement.
+ */
 public enum Fermentation {
-    TOP(18, 22, 16, 25, 60000),
-    BOTTOM(8, 12, 6, 15, 96000);
+    /** 5 minutes (6000 ticks). */
+    TOP(6000),
+    /** 8 minutes (9600 ticks). */
+    BOTTOM(9600);
 
-    public final int optimalMin, optimalMax, duration;
-    private final int min, max;
+    public final int duration;
 
-    Fermentation(int optimalMin, int optimalMax, int min, int max, int duration) {
-        this.optimalMin = optimalMin;
-        this.optimalMax = optimalMax;
-        this.min = min;
-        this.max = max;
+    Fermentation(int duration) {
         this.duration = duration;
-    }
-
-    public float rate(float temperature) {
-        if (temperature < min || temperature > max) return 0.0F;
-        return temperature >= optimalMin && temperature <= optimalMax ? 1.0F : 0.5F;
     }
 }

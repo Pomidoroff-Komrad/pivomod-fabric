@@ -83,7 +83,10 @@ setblock 16 -60 -5 minecraft:command_block[facing=south]{Command:"function pivom
 setblock 16 -59 -5 minecraft:oak_sign[rotation=0]{front_text:{messages:['{"text": "СБРОС"}','{"text": "сброс полигона"}','{"text": "пересобрать всё"}','{"text": ""}']}}
 setblock 16 -60 -4 minecraft:oak_button[face=wall,facing=south]
 setblock -23 -60 -12 minecraft:oak_sign[rotation=0]{front_text:{messages:['{"text": "СОЛОДОВНЯ"}','{"text": "Режим: Светлый,"}','{"text": "Тёмный, Жжёный"}','{"text": "Ячмень + вода + уголь"}']}}
-setblock -21 -60 -12 pivomod:malthouse
+setblock -21 -60 -12 pivomod:malthouse[facing=north,lit=false,part=0]
+setblock -20 -60 -12 pivomod:malthouse[facing=north,lit=false,part=1]
+setblock -21 -60 -11 pivomod:malthouse[facing=north,lit=false,part=2]
+setblock -20 -60 -11 pivomod:malthouse[facing=north,lit=false,part=3]
 setblock -19 -60 -12 minecraft:chest[facing=south]
 item replace block -19 -60 -12 container.0 with pivomod:barley 16
 item replace block -19 -60 -12 container.1 with minecraft:water_bucket
@@ -91,13 +94,17 @@ item replace block -19 -60 -12 container.2 with minecraft:water_bucket
 item replace block -19 -60 -12 container.3 with minecraft:water_bucket
 item replace block -19 -60 -12 container.4 with minecraft:coal 16
 setblock -9 -60 -12 minecraft:oak_sign[rotation=0]{front_text:{messages:['{"text": "МЕЛЬНИЦА"}','{"text": "Любой солод →"}','{"text": "дроблёный солод"}','{"text": "3 сек, без топлива"}']}}
-setblock -7 -60 -12 pivomod:mill
+setblock -7 -60 -12 pivomod:mill[facing=north,lit=false,part=0]
+setblock -6 -60 -12 pivomod:mill[facing=north,lit=false,part=1]
 setblock -5 -60 -12 minecraft:chest[facing=south]
 item replace block -5 -60 -12 container.0 with pivomod:malt 8
 item replace block -5 -60 -12 container.1 with pivomod:dark_malt 8
 item replace block -5 -60 -12 container.2 with pivomod:roasted_malt 8
-setblock 5 -60 -12 minecraft:oak_sign[rotation=0]{front_text:{messages:['{"text": "ЗАТОРНИК"}','{"text": "Солод + вода + уголь"}','{"text": "Весёлка при 60 °C"}','{"text": "Термостат 64–65 °C"}']}}
-setblock 7 -60 -12 pivomod:mash_tun
+setblock 5 -60 -12 minecraft:oak_sign[rotation=0]{front_text:{messages:['{"text": "ЗАТОРНИК"}','{"text": "Солод + вода + уголь"}','{"text": "Сам нагреется до 60 °C"}','{"text": "Сам осахарит и отфильтрует"}']}}
+setblock 7 -60 -12 pivomod:mash_tun[facing=north,lit=false,part=0]
+setblock 8 -60 -12 pivomod:mash_tun[facing=north,lit=false,part=1]
+setblock 7 -60 -11 pivomod:mash_tun[facing=north,lit=false,part=2]
+setblock 8 -60 -11 pivomod:mash_tun[facing=north,lit=false,part=3]
 setblock 9 -60 -12 minecraft:chest[facing=south]
 item replace block 9 -60 -12 container.0 with pivomod:crushed_malt 8
 item replace block 9 -60 -12 container.1 with pivomod:crushed_dark_malt 8
@@ -106,9 +113,11 @@ item replace block 9 -60 -12 container.3 with minecraft:water_bucket
 item replace block 9 -60 -12 container.4 with minecraft:water_bucket
 item replace block 9 -60 -12 container.5 with minecraft:water_bucket
 item replace block 9 -60 -12 container.6 with minecraft:coal 16
-item replace block 9 -60 -12 container.7 with pivomod:mash_paddle
 setblock 19 -60 -12 minecraft:oak_sign[rotation=0]{front_text:{messages:['{"text": "КОТЁЛ"}','{"text": "Сусло + топливо"}','{"text": "2 шишки — эль/лагер"}','{"text": "3 шишки — IPA; специя"}']}}
-setblock 21 -60 -12 pivomod:kettle
+setblock 21 -60 -12 pivomod:kettle[facing=north,lit=false,part=0]
+setblock 22 -60 -12 pivomod:kettle[facing=north,lit=false,part=1]
+setblock 21 -60 -11 pivomod:kettle[facing=north,lit=false,part=2]
+setblock 22 -60 -11 pivomod:kettle[facing=north,lit=false,part=3]
 setblock 23 -60 -12 minecraft:chest[facing=south]
 item replace block 23 -60 -12 container.0 with pivomod:wort_bucket[pivomod:wort_data={grains:{"pivomod:malt":1}}]
 item replace block 23 -60 -12 container.1 with pivomod:wort_bucket[pivomod:wort_data={grains:{"pivomod:malt":1}}]
@@ -122,7 +131,10 @@ item replace block 23 -60 -12 container.8 with pivomod:orange_peel 4
 item replace block 23 -60 -12 container.9 with pivomod:juniper_berries 4
 item replace block 23 -60 -12 container.10 with minecraft:coal 16
 setblock -23 -60 12 minecraft:oak_sign[rotation=0]{front_text:{messages:['{"text": "ФЕРМЕНТЕР"}','{"text": "Дрожжи сверху — эль,"}','{"text": "снизу — лагер"}','{"text": "Сок → апельсиновое"}']}}
-setblock -21 -60 12 pivomod:fermenter
+setblock -21 -60 12 pivomod:fermenter[facing=north,lit=false,part=0]
+setblock -20 -60 12 pivomod:fermenter[facing=north,lit=false,part=1]
+setblock -21 -60 13 pivomod:fermenter[facing=north,lit=false,part=2]
+setblock -20 -60 13 pivomod:fermenter[facing=north,lit=false,part=3]
 setblock -19 -60 12 minecraft:chest[facing=south]
 item replace block -19 -60 12 container.0 with pivomod:cooled_wort_bucket[pivomod:hopped_wort_data={grains:{"pivomod:malt":1},early_hops:{"pivomod:hops":1},late_hops:{"pivomod:hops":1}}]
 item replace block -19 -60 12 container.1 with pivomod:cooled_wort_bucket[pivomod:hopped_wort_data={grains:{"pivomod:malt":1},early_hops:{"pivomod:hops":1},late_hops:{"pivomod:hops":1}}]
@@ -136,7 +148,8 @@ item replace block -19 -60 12 container.8 with pivomod:ale_yeast 8
 item replace block -19 -60 12 container.9 with pivomod:orange_juice 4
 item replace block -19 -60 12 container.10 with pivomod:empty_bottle 4
 setblock -9 -60 12 minecraft:oak_sign[rotation=0]{front_text:{messages:['{"text": "СТОЛ РОЗЛИВА"}','{"text": "Молодое + сахар"}','{"text": "+ 2 пустые бутылки"}','{"text": "Зреет 1,5 дня"}']}}
-setblock -7 -60 12 pivomod:bottling_table
+setblock -7 -60 12 pivomod:bottling_table[facing=north,lit=false,part=0]
+setblock -6 -60 12 pivomod:bottling_table[facing=north,lit=false,part=1]
 setblock -5 -60 12 minecraft:chest[facing=south]
 item replace block -5 -60 12 container.0 with pivomod:green_beer_bucket[pivomod:green_beer_data={wort:{grains:{"pivomod:malt":1},early_hops:{"pivomod:hops":1},late_hops:{"pivomod:hops":1}},bottom_fermentation:0b,orange_juice:0b}]
 item replace block -5 -60 12 container.1 with pivomod:green_beer_bucket[pivomod:green_beer_data={wort:{grains:{"pivomod:malt":1},early_hops:{"pivomod:hops":1},late_hops:{"pivomod:hops":1}},bottom_fermentation:0b,orange_juice:0b}]
@@ -188,15 +201,14 @@ item replace block 23 -60 12 container.17 with minecraft:milk_bucket
 setblock -4 -60 2 minecraft:chest[facing=south]
 item replace block -4 -60 2 container.0 with pivomod:brewers_book
 item replace block -4 -60 2 container.1 with pivomod:thermometer
-item replace block -4 -60 2 container.2 with pivomod:mash_paddle
-item replace block -4 -60 2 container.3 with pivomod:heat_lamp 4
-item replace block -4 -60 2 container.4 with pivomod:orange_sapling 2
-item replace block -4 -60 2 container.5 with pivomod:barley_seeds 8
-item replace block -4 -60 2 container.6 with pivomod:hop_rhizome 4
-item replace block -4 -60 2 container.7 with minecraft:bone_meal 16
-item replace block -4 -60 2 container.8 with pivomod:empty_bottle 8
-item replace block -4 -60 2 container.9 with pivomod:empty_glass 4
-item replace block -4 -60 2 container.10 with pivomod:orange 8
+item replace block -4 -60 2 container.2 with pivomod:heat_lamp 4
+item replace block -4 -60 2 container.3 with pivomod:orange_sapling 2
+item replace block -4 -60 2 container.4 with pivomod:barley_seeds 8
+item replace block -4 -60 2 container.5 with pivomod:hop_rhizome 4
+item replace block -4 -60 2 container.6 with minecraft:bone_meal 16
+item replace block -4 -60 2 container.7 with pivomod:empty_bottle 8
+item replace block -4 -60 2 container.8 with pivomod:empty_glass 4
+item replace block -4 -60 2 container.9 with pivomod:orange 8
 setblock -4 -60 0 minecraft:oak_sign[rotation=0]{front_text:{messages:['{"text": "СТАРТ"}','{"text": "Книга, термометр,"}','{"text": "лампы, семена, саженцы"}','{"text": "Пульт: сезоны и сброс"}']}}
 fill -24 -61 -24 -9 -61 -16 minecraft:packed_ice
 setblock -24 -61 -24 minecraft:blue_ice
@@ -247,17 +259,22 @@ setblock -10 -61 -17 minecraft:blue_ice
 setblock -9 -61 -24 minecraft:blue_ice
 setblock -9 -61 -21 minecraft:blue_ice
 setblock -9 -61 -18 minecraft:blue_ice
-setblock -22 -60 -20 minecraft:oak_sign[rotation=0]{front_text:{messages:['{"text": "ХОЛОД: ЗАТОРНИК"}','{"text": "Лёд вокруг — мороз"}','{"text": "Термостат держит"}','{"text": "64–65 °C даже тут"}']}}
-setblock -20 -60 -20 pivomod:mash_tun
+setblock -22 -60 -20 minecraft:oak_sign[rotation=0]{front_text:{messages:['{"text": "ХОЛОД: ЗАТОРНИК"}','{"text": "Лёд вокруг — мороз"}','{"text": "Заторник сам"}','{"text": "нагреется и сварит"}']}}
+setblock -20 -60 -20 pivomod:mash_tun[facing=north,lit=false,part=0]
+setblock -19 -60 -20 pivomod:mash_tun[facing=north,lit=false,part=1]
+setblock -20 -60 -19 pivomod:mash_tun[facing=north,lit=false,part=2]
+setblock -19 -60 -19 pivomod:mash_tun[facing=north,lit=false,part=3]
 setblock -18 -60 -20 minecraft:chest[facing=south]
 item replace block -18 -60 -20 container.0 with pivomod:crushed_malt 4
 item replace block -18 -60 -20 container.1 with pivomod:crushed_roasted_malt 4
 item replace block -18 -60 -20 container.2 with minecraft:water_bucket
 item replace block -18 -60 -20 container.3 with minecraft:water_bucket
 item replace block -18 -60 -20 container.4 with minecraft:coal 8
-item replace block -18 -60 -20 container.5 with pivomod:mash_paddle
-setblock -15 -60 -20 minecraft:oak_sign[rotation=0]{front_text:{messages:['{"text": "ХОЛОД: ФЕРМЕНТЕР"}','{"text": "Холод: брожение"}','{"text": "встанет на паузу"}','{"text": "Согрейте огнём"}']}}
-setblock -13 -60 -20 pivomod:fermenter
+setblock -15 -60 -20 minecraft:oak_sign[rotation=0]{front_text:{messages:['{"text": "ХОЛОД: ФЕРМЕНТЕР"}','{"text": "Ферментер работает"}','{"text": "в любом климате"}','{"text": "Температура не важна"}']}}
+setblock -13 -60 -20 pivomod:fermenter[facing=north,lit=false,part=0]
+setblock -12 -60 -20 pivomod:fermenter[facing=north,lit=false,part=1]
+setblock -13 -60 -19 pivomod:fermenter[facing=north,lit=false,part=2]
+setblock -12 -60 -19 pivomod:fermenter[facing=north,lit=false,part=3]
 setblock -11 -60 -20 minecraft:chest[facing=south]
 item replace block -11 -60 -20 container.0 with pivomod:cooled_wort_bucket[pivomod:hopped_wort_data={grains:{"pivomod:malt":1},early_hops:{"pivomod:hops":1},late_hops:{"pivomod:hops":1}}]
 item replace block -11 -60 -20 container.1 with pivomod:cooled_wort_bucket[pivomod:hopped_wort_data={grains:{"pivomod:malt":1},early_hops:{"pivomod:hops":1},late_hops:{"pivomod:hops":1}}]
@@ -311,8 +328,11 @@ setblock 9 -60 -23 minecraft:campfire[lit=true]
 setblock 17 -60 -23 minecraft:campfire[lit=true]
 setblock 9 -60 -17 minecraft:campfire[lit=true]
 setblock 17 -60 -17 minecraft:campfire[lit=true]
-setblock 11 -60 -20 minecraft:oak_sign[rotation=0]{front_text:{messages:['{"text": "ЖАРА: ФЕРМЕНТЕР"}','{"text": "Жара: сосуд >30 °C"}','{"text": "Через 100 с — скисание"}','{"text": "Проверьте скисание"}']}}
-setblock 13 -60 -20 pivomod:fermenter
+setblock 11 -60 -20 minecraft:oak_sign[rotation=0]{front_text:{messages:['{"text": "ЖАРА: ФЕРМЕНТЕР"}','{"text": "Жара: сосуд >30 °C"}','{"text": "Через 100 с — скиснет"}','{"text": "Проверьте скисание"}']}}
+setblock 13 -60 -20 pivomod:fermenter[facing=north,lit=false,part=0]
+setblock 14 -60 -20 pivomod:fermenter[facing=north,lit=false,part=1]
+setblock 13 -60 -19 pivomod:fermenter[facing=north,lit=false,part=2]
+setblock 14 -60 -19 pivomod:fermenter[facing=north,lit=false,part=3]
 setblock 15 -60 -20 minecraft:chest[facing=south]
 item replace block 15 -60 -20 container.0 with pivomod:cooled_wort_bucket[pivomod:hopped_wort_data={grains:{"pivomod:malt":1},early_hops:{"pivomod:hops":1},late_hops:{"pivomod:hops":1}}]
 item replace block 15 -60 -20 container.1 with pivomod:cooled_wort_bucket[pivomod:hopped_wort_data={grains:{"pivomod:malt":1},early_hops:{"pivomod:hops":1},late_hops:{"pivomod:hops":1}}]
@@ -457,10 +477,10 @@ setblock -17 -61 22 minecraft:farmland[moisture=7]
 setblock -17 -60 22 pivomod:hop_crop[age=7]
 setblock -17 -61 23 minecraft:farmland[moisture=7]
 setblock -17 -60 23 pivomod:hop_crop[age=7]
-setblock -30 -59 21 pivomod:heat_lamp
-setblock -25 -59 21 pivomod:heat_lamp
-setblock -22 -59 21 pivomod:heat_lamp
-setblock -17 -59 21 pivomod:heat_lamp
+setblock -30 -57 21 pivomod:heat_lamp[facing=down]
+setblock -25 -57 21 pivomod:heat_lamp[facing=down]
+setblock -22 -57 21 pivomod:heat_lamp[facing=down]
+setblock -17 -57 21 pivomod:heat_lamp[facing=down]
 setblock -24 -60 16 minecraft:oak_sign[rotation=8]{front_text:{messages:['{"text": "ТЕПЛИЦА"}','{"text": "Грядки ячменя и хмеля"}','{"text": "Лампы: рост x2-x3, качество"}','{"text": "Крыша: рост зимой"}']}}
 setblock 12 -60 20 pivomod:orange_log[axis=y]
 setblock 12 -59 20 pivomod:orange_log[axis=y]
@@ -784,8 +804,12 @@ setblock 23 -54 26 pivomod:orange_leaves[persistent=true]
 setblock 22 -53 25 pivomod:orange_leaves[persistent=true]
 setblock 30 -60 25 pivomod:orange_sapling
 setblock 18 -60 16 minecraft:oak_sign[rotation=8]{front_text:{messages:['{"text": "АПЕЛЬСИНОВАЯ РОЩА"}','{"text": "Ломайте листву:"}','{"text": "апельсины и саженцы"}','{"text": "5 апельсинов + бутылка"}']}}
-setblock -12 -60 15 pivomod:heat_lamp
-setblock -6 -60 15 pivomod:heat_lamp
+setblock -12 -60 15 pivomod:heat_lamp[facing=up]
+setblock -6 -60 15 pivomod:heat_lamp[facing=up]
+setblock -10 -60 16 minecraft:stone_bricks
+setblock -10 -60 15 pivomod:heat_lamp[facing=north]
+setblock 4 -59 15 minecraft:stone
+setblock 4 -60 15 pivomod:heat_lamp[facing=down]
 gamerule doFireTick false
 gamerule doMobSpawning false
 time set day

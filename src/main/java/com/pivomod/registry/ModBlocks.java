@@ -27,25 +27,26 @@ public final class ModBlocks {
     /** Triggers class initialization and registers the static entries below. */
     public static void register() {}
 
-    // Machines (one block each). The models have legs, gaps and protruding parts, so the blocks
-    // never occlude their neighbours: the floor under a tank or the wall behind a chimney stays visible.
+    // Machines (multiblock footprints: malthouse/mash tun/kettle/fermenter 2x2, mill/bottling table 2x1).
+    // The models have legs, gaps and protruding parts, so the blocks never occlude their neighbours:
+    // the floor under a tank or the wall behind a chimney stays visible.
     public static final MalthouseBlock MALTHOUSE = Registry.register(BuiltInRegistries.BLOCK, Pivomod.id("malthouse"),
-            new MalthouseBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).instrument(NoteBlockInstrument.BASS).strength(2.5F, 3.5F).sound(SoundType.WOOD).noOcclusion()));
+            new MalthouseBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).instrument(NoteBlockInstrument.BASS).strength(2.5F, 3.5F).sound(SoundType.WOOD).noOcclusion().pushReaction(PushReaction.BLOCK)));
 
     public static final MillBlock MILL = Registry.register(BuiltInRegistries.BLOCK, Pivomod.id("mill"),
-            new MillBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).instrument(NoteBlockInstrument.BASEDRUM).strength(3.5F, 6.0F).sound(SoundType.STONE).noOcclusion()));
+            new MillBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).instrument(NoteBlockInstrument.BASEDRUM).strength(3.5F, 6.0F).sound(SoundType.STONE).noOcclusion().pushReaction(PushReaction.BLOCK)));
 
     public static final MashTunBlock MASH_TUN = Registry.register(BuiltInRegistries.BLOCK, Pivomod.id("mash_tun"),
-            new MashTunBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).instrument(NoteBlockInstrument.IRON_XYLOPHONE).strength(3.0F, 6.0F).sound(SoundType.METAL).noOcclusion()));
+            new MashTunBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).instrument(NoteBlockInstrument.IRON_XYLOPHONE).strength(3.0F, 6.0F).sound(SoundType.METAL).noOcclusion().pushReaction(PushReaction.BLOCK)));
 
     public static final KettleBlock KETTLE = Registry.register(BuiltInRegistries.BLOCK, Pivomod.id("kettle"),
-            new KettleBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).instrument(NoteBlockInstrument.IRON_XYLOPHONE).strength(3.5F, 6.0F).sound(SoundType.METAL).noOcclusion()));
+            new KettleBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).instrument(NoteBlockInstrument.IRON_XYLOPHONE).strength(3.5F, 6.0F).sound(SoundType.METAL).noOcclusion().pushReaction(PushReaction.BLOCK)));
 
     public static final FermenterBlock FERMENTER = Registry.register(BuiltInRegistries.BLOCK, Pivomod.id("fermenter"),
-            new FermenterBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).instrument(NoteBlockInstrument.IRON_XYLOPHONE).strength(3.0F, 6.0F).sound(SoundType.METAL).noOcclusion()));
+            new FermenterBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).instrument(NoteBlockInstrument.IRON_XYLOPHONE).strength(3.0F, 6.0F).sound(SoundType.METAL).noOcclusion().pushReaction(PushReaction.BLOCK)));
 
     public static final BottlingTableBlock BOTTLING_TABLE = Registry.register(BuiltInRegistries.BLOCK, Pivomod.id("bottling_table"),
-            new BottlingTableBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).instrument(NoteBlockInstrument.BASS).strength(2.0F, 3.5F).sound(SoundType.WOOD).noOcclusion()));
+            new BottlingTableBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).instrument(NoteBlockInstrument.BASS).strength(2.0F, 3.5F).sound(SoundType.WOOD).noOcclusion().pushReaction(PushReaction.BLOCK)));
 
     // Crops (no block items: planted with seeds/rhizome)
     public static final HopCropBlock HOP_CROP = Registry.register(BuiltInRegistries.BLOCK, Pivomod.id("hop_crop"),
@@ -54,10 +55,11 @@ public final class ModBlocks {
     public static final BarleyCropBlock BARLEY_CROP = Registry.register(BuiltInRegistries.BLOCK, Pivomod.id("barley_crop"),
             new BarleyCropBlock(BlockBehaviour.Properties.of().mapColor(MapColor.PLANT).noCollission().randomTicks().instabreak().sound(SoundType.CROP).pushReaction(PushReaction.DESTROY)));
 
-    // Heat lamp: full light, local warmth and a growth speed / quality bonus for crops nearby
+    // Heat lamp: full light, local warmth and a growth speed / quality bonus for crops nearby;
+    // mounts on a floor, ceiling or wall like a fixture.
     public static final HeatLampBlock HEAT_LAMP = Registry.register(BuiltInRegistries.BLOCK, Pivomod.id("heat_lamp"),
             new HeatLampBlock(BlockBehaviour.Properties.of().mapColor(MapColor.GOLD)
-                    .strength(1.5F, 3.0F).sound(SoundType.GLASS)
+                    .strength(1.5F, 3.0F).sound(SoundType.GLASS).noOcclusion()
                     .lightLevel(state -> HeatLampBlock.LIGHT_LEVEL)));
 
     // Wild plants (no block items: drop rhizome/seeds)

@@ -8,16 +8,13 @@
     "G": {
       "item": "minecraft:glass"
     },
-    "B": {
-      "item": "minecraft:bucket"
-    },
     "P": {
       "tag": "minecraft:planks"
     }
   },
   "pattern": [
     "IGI",
-    "IBI",
+    "IGI",
     "PPP"
   ],
   "result": {

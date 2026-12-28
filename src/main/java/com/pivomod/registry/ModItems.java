@@ -8,7 +8,7 @@ import com.pivomod.item.BeerBottleItem;
 import com.pivomod.item.BeerGlassItem;
 import com.pivomod.item.BrewersBookItem;
 import com.pivomod.item.HeatLampItem;
-import com.pivomod.item.MashPaddleItem;
+import com.pivomod.item.MachineBlockItem;
 import com.pivomod.item.NextStepItem;
 import com.pivomod.item.OrangeJuiceItem;
 import com.pivomod.item.SpiceItem;
@@ -23,13 +23,19 @@ public final class ModItems {
     /** Triggers class initialization and registers the static entries below. */
     public static void register() {}
 
-    // Block items of the machines
-    public static final BlockItem MALTHOUSE = Registry.register(BuiltInRegistries.ITEM, Pivomod.id("malthouse"), new BlockItem(ModBlocks.MALTHOUSE, new Item.Properties()));
-    public static final BlockItem MILL = Registry.register(BuiltInRegistries.ITEM, Pivomod.id("mill"), new BlockItem(ModBlocks.MILL, new Item.Properties()));
-    public static final BlockItem MASH_TUN = Registry.register(BuiltInRegistries.ITEM, Pivomod.id("mash_tun"), new BlockItem(ModBlocks.MASH_TUN, new Item.Properties()));
-    public static final BlockItem KETTLE = Registry.register(BuiltInRegistries.ITEM, Pivomod.id("kettle"), new BlockItem(ModBlocks.KETTLE, new Item.Properties()));
-    public static final BlockItem FERMENTER = Registry.register(BuiltInRegistries.ITEM, Pivomod.id("fermenter"), new BlockItem(ModBlocks.FERMENTER, new Item.Properties()));
-    public static final BlockItem BOTTLING_TABLE = Registry.register(BuiltInRegistries.ITEM, Pivomod.id("bottling_table"), new BlockItem(ModBlocks.BOTTLING_TABLE, new Item.Properties()));
+    // Block items of the machines (with a short usage hint in the tooltip)
+    public static final BlockItem MALTHOUSE = Registry.register(BuiltInRegistries.ITEM, Pivomod.id("malthouse"),
+            new MachineBlockItem(ModBlocks.MALTHOUSE, new Item.Properties(), "tooltip.pivomod.machine.malthouse"));
+    public static final BlockItem MILL = Registry.register(BuiltInRegistries.ITEM, Pivomod.id("mill"),
+            new MachineBlockItem(ModBlocks.MILL, new Item.Properties(), "tooltip.pivomod.machine.mill"));
+    public static final BlockItem MASH_TUN = Registry.register(BuiltInRegistries.ITEM, Pivomod.id("mash_tun"),
+            new MachineBlockItem(ModBlocks.MASH_TUN, new Item.Properties(), "tooltip.pivomod.machine.mash_tun"));
+    public static final BlockItem KETTLE = Registry.register(BuiltInRegistries.ITEM, Pivomod.id("kettle"),
+            new MachineBlockItem(ModBlocks.KETTLE, new Item.Properties(), "tooltip.pivomod.machine.kettle"));
+    public static final BlockItem FERMENTER = Registry.register(BuiltInRegistries.ITEM, Pivomod.id("fermenter"),
+            new MachineBlockItem(ModBlocks.FERMENTER, new Item.Properties(), "tooltip.pivomod.machine.fermenter"));
+    public static final BlockItem BOTTLING_TABLE = Registry.register(BuiltInRegistries.ITEM, Pivomod.id("bottling_table"),
+            new MachineBlockItem(ModBlocks.BOTTLING_TABLE, new Item.Properties(), "tooltip.pivomod.machine.bottling_table"));
     public static final BlockItem ORANGE_LOG = Registry.register(BuiltInRegistries.ITEM, Pivomod.id("orange_log"), new BlockItem(ModBlocks.ORANGE_LOG, new Item.Properties()));
     public static final BlockItem ORANGE_LEAVES = Registry.register(BuiltInRegistries.ITEM, Pivomod.id("orange_leaves"), new BlockItem(ModBlocks.ORANGE_LEAVES, new Item.Properties()));
     public static final BlockItem ORANGE_SAPLING = Registry.register(BuiltInRegistries.ITEM, Pivomod.id("orange_sapling"), new BlockItem(ModBlocks.ORANGE_SAPLING, new Item.Properties()));
@@ -97,8 +103,6 @@ public final class ModItems {
             new BeerGlassItem(new Item.Properties().stacksTo(16)));
     public static final ThermometerItem THERMOMETER = Registry.register(BuiltInRegistries.ITEM, Pivomod.id("thermometer"),
             new ThermometerItem(new Item.Properties().stacksTo(1)));
-    public static final MashPaddleItem MASH_PADDLE = Registry.register(BuiltInRegistries.ITEM, Pivomod.id("mash_paddle"),
-            new MashPaddleItem(new Item.Properties().stacksTo(1)));
     public static final BrewersBookItem BREWERS_BOOK = Registry.register(BuiltInRegistries.ITEM, Pivomod.id("brewers_book"),
             new BrewersBookItem(new Item.Properties().stacksTo(1)));
 

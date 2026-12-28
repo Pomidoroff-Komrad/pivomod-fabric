@@ -40,19 +40,19 @@ public class FermenterBlockEntity extends MachineBlockEntity {
     public static final int STAGE_FERMENTING = 1;
     public static final int STAGE_OUTPUT = 2;
 
-    public static final int OVERHEAT_TICKS = 2000;
     public static final float FERMENT_HEAT = 3.5F;
+    public static final int OVERHEAT_TICKS = 2000;
     public static final float OVERHEAT_TEMP = 30.0F;
 
     public static final int DATA_TEMP = 0;
     public static final int DATA_STAGE = 1;
     public static final int DATA_PROGRESS = 2;
     public static final int DATA_AMBIENT = 3;
-    public static final int DATA_OVERHEAT = 4;
-    public static final int DATA_MODE = 5;
-    public static final int DATA_CAN_START = 6;
-    public static final int DATA_PREVIEW_STYLE = 7;
-    public static final int DATA_PREVIEW_SPICE = 8;
+    public static final int DATA_MODE = 4;
+    public static final int DATA_CAN_START = 5;
+    public static final int DATA_PREVIEW_STYLE = 6;
+    public static final int DATA_PREVIEW_SPICE = 7;
+    public static final int DATA_OVERHEAT = 8;
     public static final int DATA_COUNT = 9;
 
     private Fermentation mode = Fermentation.TOP;
@@ -74,8 +74,9 @@ public class FermenterBlockEntity extends MachineBlockEntity {
         setLit(stage == STAGE_FERMENTING);
         switch (stage) {
             case STAGE_FERMENTING -> {
-                float temp = currentTemperature();
-                if (temp > OVERHEAT_TEMP) {
+                // Fermentation runs at a constant pace; temperature only matters if the vessel
+                // overheats badly and spoils the batch.
+                if (currentTemperature() > OVERHEAT_TEMP) {
                     spoilTicks++;
                     if (spoilTicks >= OVERHEAT_TICKS) {
                         spoiled = true;
@@ -83,10 +84,7 @@ public class FermenterBlockEntity extends MachineBlockEntity {
                 } else {
                     spoilTicks = 0;
                 }
-                float rate = mode.rate(temp);
-                if (rate > 0.0F) {
-                    progress = Math.min(mode.duration, progress + rate);
-                }
+                progress = Math.min(mode.duration, progress + 1.0F);
                 setChanged();
                 if (progress >= mode.duration) {
                     stage = STAGE_OUTPUT;
@@ -114,7 +112,7 @@ public class FermenterBlockEntity extends MachineBlockEntity {
         }
     }
 
-    /** Vessel temperature: ambient plus self-heating while fermenting. */
+    /** Vessel temperature shown in the GUI and by the thermometer (ambient plus self-heating). */
     public float currentTemperature() {
         return ambient + (stage == STAGE_FERMENTING ? FERMENT_HEAT : 0.0F);
     }
@@ -289,6 +287,10 @@ public class FermenterBlockEntity extends MachineBlockEntity {
 
     public HoppedWortData getBatch() {
         return batch;
+    }
+
+    public void setStageForTest(int stage, float progress, HoppedWortData batch) {
+        setStageForTest(stage, progress, 0, false, batch);
     }
 
     public void setStageForTest(int stage, float progress, int spoilTicks, boolean spoiled, HoppedWortData batch) {

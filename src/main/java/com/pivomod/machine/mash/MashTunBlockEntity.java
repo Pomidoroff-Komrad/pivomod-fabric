@@ -22,8 +22,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Mash tun: heat to 60 C, dough in with the mash paddle, saccharify at 62-67 C for 6000
- * conversion ticks, lauter for 1200 ticks, then output wort + spent grain.
+ * Mash tun: automatically heats crushed malt and water to 60 C, holds the mash at
+ * 64.5 C for 6000 conversion ticks, lauters for 1200 ticks, then outputs wort + spent grain.
+ * No extra tools or manual steps are needed: put the ingredients in and wait.
  * Numbers: README.md
  */
 public class MashTunBlockEntity extends MachineBlockEntity {
@@ -37,7 +38,6 @@ public class MashTunBlockEntity extends MachineBlockEntity {
 
     public static final int STAGE_IDLE = 0;
     public static final int STAGE_HEATING = 1;
-    public static final int STAGE_READY = 2;
     public static final int STAGE_MASHING = 3;
     public static final int STAGE_LAUTERING = 4;
     public static final int STAGE_OUTPUT = 5;
@@ -50,7 +50,7 @@ public class MashTunBlockEntity extends MachineBlockEntity {
     public static final float OPTIMAL_MAX = 67.0F;
     public static final float RANGE_MIN = 60.0F;
     public static final float RANGE_MAX = 70.0F;
-    /** Thermostat set point: in the middle of the optimal 62-67 °C range. */
+    /** Thermostat set point: in the middle of the optimal 62-67 C range. */
     public static final float HOLD_TEMP = 64.5F;
 
     public static final int DATA_TEMP = 0;
@@ -63,9 +63,8 @@ public class MashTunBlockEntity extends MachineBlockEntity {
 
     /**
      * The thermostat only fuels the heater while the tun is below {@link #HOLD_TEMP}, so the
-     * mash stays in the optimal range in any biome (ambient -25..55 °C) and does not burn fuel
-     * while waiting for the paddle or holding temperature. 90 °C above ambient still lets the
-     * coldest ambient (-25 °C) reach 64.5 °C.
+     * mash stays in the optimal range in any biome (ambient -25..55 C) and does not burn fuel
+     * unnecessarily. 90 C above ambient still lets the coldest ambient (-25 C) reach 64.5 C.
      */
     public static final ThermalProfile PROFILE = new ThermalProfile(90.0F, 0.05F, 0.00003F, 100.0F);
 
@@ -98,15 +97,9 @@ public class MashTunBlockEntity extends MachineBlockEntity {
                 tickHeat(PROFILE, temperature < HOLD_TEMP);
                 setChanged();
                 if (temperature >= STRIKE_TEMP) {
-                    stage = STAGE_READY;
-                    setChanged();
-                }
-            }
-            case STAGE_READY -> {
-                tickHeat(PROFILE, temperature < HOLD_TEMP);
-                setChanged();
-                if (temperature < STRIKE_TEMP) {
-                    stage = STAGE_HEATING;
+                    // No manual step: the mash starts as soon as the tun is at strike temperature.
+                    stage = STAGE_MASHING;
+                    conversion = 0.0F;
                     setChanged();
                 }
             }
@@ -165,17 +158,6 @@ public class MashTunBlockEntity extends MachineBlockEntity {
                 && canAccept(SLOT_BUCKET_OUT, new ItemStack(Items.BUCKET));
     }
 
-    /** Called by the mash paddle: starts saccharification when the mash is ready at 60+ C. */
-    public boolean doughIn() {
-        if (stage != STAGE_READY) {
-            return false;
-        }
-        stage = STAGE_MASHING;
-        conversion = 0.0F;
-        setChanged();
-        return true;
-    }
-
     @Override
     public boolean isActive() {
         return stage == STAGE_HEATING || stage == STAGE_MASHING || stage == STAGE_LAUTERING;
@@ -222,7 +204,7 @@ public class MashTunBlockEntity extends MachineBlockEntity {
     private int progressPermille() {
         return switch (stage) {
             case STAGE_HEATING -> (int) (Mth.clamp(temperature / STRIKE_TEMP, 0.0F, 1.0F) * 1000.0F);
-            case STAGE_READY, STAGE_OUTPUT -> 1000;
+            case STAGE_OUTPUT -> 1000;
             case STAGE_MASHING -> (int) (conversion * 1000.0F / TIME_MASH);
             case STAGE_LAUTERING -> lauterProgress * 1000 / TIME_LAUTER;
             default -> 0;
@@ -275,6 +257,10 @@ public class MashTunBlockEntity extends MachineBlockEntity {
     @Override
     protected void loadMachine(CompoundTag tag, HolderLookup.Provider registries) {
         stage = tag.getInt("Stage");
+        // Legacy saves could wait for the removed mash paddle (old stage 2): continue automatically.
+        if (stage == 2) {
+            stage = STAGE_MASHING;
+        }
         conversion = tag.getFloat("Conversion");
         lauterProgress = tag.getInt("LauterProgress");
         grainType = MaltType.byName(tag.getString("Grain"));

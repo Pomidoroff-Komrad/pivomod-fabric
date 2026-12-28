@@ -25,4 +25,14 @@ public class KettleBlock extends MachineBlock {
     public float heatOutput() {
         return 5.0F;
     }
+
+    @Override
+    protected int footprintWidth() {
+        return 2;
+    }
+
+    @Override
+    protected int footprintDepth() {
+        return 2;
+    }
 }

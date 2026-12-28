@@ -9,7 +9,7 @@
       "item": "minecraft:glass"
     },
     "B": {
-      "item": "minecraft:bucket"
+      "item": "pivomod:empty_bottle"
     },
     "F": {
       "tag": "minecraft:wooden_fences"

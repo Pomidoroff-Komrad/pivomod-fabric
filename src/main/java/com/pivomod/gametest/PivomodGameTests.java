@@ -41,6 +41,7 @@ import com.pivomod.tutorial.TutorialEvents;
 import com.pivomod.tutorial.TutorialState;
 import com.pivomod.tutorial.TutorialSteps;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -56,6 +57,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
@@ -79,7 +81,12 @@ public class PivomodGameTests implements net.fabricmc.fabric.api.gametest.v1.Fab
 
     private static <T extends MachineBlockEntity> T place(GameTestHelper helper, Block block, Class<T> type) {
         helper.setBlock(POS, block);
-        BlockEntity blockEntity = helper.getLevel().getBlockEntity(helper.absolutePos(POS));
+        BlockPos absolute = helper.absolutePos(POS);
+        BlockState state = helper.getLevel().getBlockState(absolute);
+        if (state.getBlock() instanceof MachineBlock machine) {
+            machine.ensureParts(helper.getLevel(), absolute, state);
+        }
+        BlockEntity blockEntity = helper.getLevel().getBlockEntity(absolute);
         if (blockEntity == null) {
             throw new IllegalStateException("No block entity for " + block);
         }
@@ -143,6 +150,87 @@ public class PivomodGameTests implements net.fabricmc.fabric.api.gametest.v1.Fab
     }
 
     // ------------------------------------------------------------------ fuel
+
+    @GameTest(template = "pivomod:empty5")
+    public void machinesAreMultiblocks(GameTestHelper helper) {
+        helper.assertTrue(ModBlocks.MALTHOUSE.partOffsets().size() == 4, "malthouse must be 2x2");
+        helper.assertTrue(ModBlocks.MASH_TUN.partOffsets().size() == 4, "mash tun must be 2x2");
+        helper.assertTrue(ModBlocks.KETTLE.partOffsets().size() == 4, "kettle must be 2x2");
+        helper.assertTrue(ModBlocks.FERMENTER.partOffsets().size() == 4, "fermenter must be 2x2");
+        helper.assertTrue(ModBlocks.MILL.partOffsets().size() == 2, "mill must be 2x1");
+        helper.assertTrue(ModBlocks.BOTTLING_TABLE.partOffsets().size() == 2, "bottling table must be 2x1");
+
+        MalthouseBlockEntity be = place(helper, ModBlocks.MALTHOUSE, MalthouseBlockEntity.class);
+        ServerLevel level = helper.getLevel();
+        BlockPos controller = helper.absolutePos(POS);
+        BlockState controllerState = level.getBlockState(controller);
+        List<BlockPos> parts = ModBlocks.MALTHOUSE.partPositions(controller, controllerState);
+        helper.assertTrue(parts.size() == 4 && parts.get(0).equals(controller), "controller must be first part");
+        for (int i = 1; i < parts.size(); i++) {
+            BlockPos partPos = parts.get(i);
+            BlockState part = level.getBlockState(partPos);
+            helper.assertTrue(part.is(ModBlocks.MALTHOUSE) && part.getValue(MachineBlock.PART) == i,
+                    "missing footprint part " + i + " at " + partPos + ": " + part);
+            helper.assertTrue(controller.equals(ModBlocks.MALTHOUSE.getControllerPos(partPos, part)),
+                    "part " + i + " must resolve to the controller");
+            helper.assertTrue(part.getRenderShape() == net.minecraft.world.level.block.RenderShape.INVISIBLE,
+                    "only the controller renders the model");
+            helper.assertTrue(level.getBlockEntity(partPos) == null, "only the controller owns the block entity");
+        }
+        be.setItem(MalthouseBlockEntity.SLOT_FUEL, new ItemStack(Items.COAL, 3));
+
+        // Breaking an extension cell takes the whole machine down, drops exactly one machine
+        // item and spills the contents once.
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        AABB area = new AABB(controller).inflate(6.0);
+        level.getEntitiesOfClass(ItemEntity.class, area).forEach(ItemEntity::discard);
+        BlockPos brokenPart = parts.get(3);
+        BlockState partState = level.getBlockState(brokenPart);
+        partState.getBlock().playerWillDestroy(level, brokenPart, partState, player);
+        for (BlockPos partPos : parts) {
+            helper.assertTrue(level.getBlockState(partPos).isAir(), "part must be cleared at " + partPos);
+        }
+        int machines = 0;
+        int coal = 0;
+        for (ItemEntity drop : level.getEntitiesOfClass(ItemEntity.class, area)) {
+            if (drop.getItem().is(ModBlocks.MALTHOUSE.asItem())) machines += drop.getItem().getCount();
+            if (drop.getItem().is(Items.COAL)) coal += drop.getItem().getCount();
+            drop.discard();
+        }
+        helper.assertTrue(machines == 1, "expected exactly one malthouse drop, got " + machines);
+        helper.assertTrue(coal == 3, "expected spilled fuel stack, got " + coal);
+        helper.succeed();
+    }
+
+    @GameTest(template = "pivomod:empty5")
+    public void heatLampMountsOnAllSurfaces(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos rel = new BlockPos(2, 2, 2);
+        BlockPos pos = helper.absolutePos(rel);
+        // Solid support in every direction around the mounting cell.
+        for (Direction dir : Direction.values()) {
+            helper.setBlock(rel.relative(dir), Blocks.STONE_BRICKS);
+        }
+        helper.setBlock(rel, Blocks.AIR);
+        for (Direction facing : Direction.values()) {
+            BlockState lamp = ModBlocks.HEAT_LAMP.defaultBlockState().setValue(HeatLampBlock.FACING, facing);
+            helper.setBlock(rel, lamp);
+            helper.assertTrue(level.getBlockState(pos).getValue(HeatLampBlock.FACING) == facing,
+                    "facing must persist for " + facing);
+            helper.assertTrue(level.getBlockState(pos).canSurvive(level, pos),
+                    "lamp must be supported on " + facing);
+            helper.assertTrue(HeatLampBlock.lampLevel(level, pos.below(3)) == 1,
+                    "mounted lamp must still count for crops for " + facing);
+            // Remove the supporting block: the lamp pops off on the neighbor update.
+            BlockPos support = helper.absolutePos(rel.relative(facing.getOpposite()));
+            level.setBlockAndUpdate(support, Blocks.AIR.defaultBlockState());
+            helper.assertTrue(level.getBlockState(pos).isAir(),
+                    "lamp must break when its " + facing + " support is removed");
+            helper.setBlock(rel.relative(facing.getOpposite()), Blocks.STONE_BRICKS);
+            helper.setBlock(rel, Blocks.AIR);
+        }
+        helper.succeed();
+    }
 
     @GameTest(template = "pivomod:empty5")
     public void fuelRules(GameTestHelper helper) {
@@ -273,8 +361,8 @@ public class PivomodGameTests implements net.fabricmc.fabric.api.gametest.v1.Fab
         helper.assertTrue(be.getGrainType() == MaltType.ROASTED, "roasted grain type recorded at start");
         be.setTemperature(61.0F);
         tick(be, helper, 1);
-        helper.assertTrue(be.getStage() == MashTunBlockEntity.STAGE_READY, "ready to mash at 61 C, stage=" + be.getStage());
-        helper.assertTrue(be.doughIn(), "dough in must work with roasted malt");
+        helper.assertTrue(be.getStage() == MashTunBlockEntity.STAGE_MASHING,
+                "mashing must start automatically at strike temperature, stage=" + be.getStage());
         int guard = 0;
         while (be.getStage() == MashTunBlockEntity.STAGE_MASHING && guard++ < 8000) {
             tick(be, helper, 1);
@@ -295,8 +383,7 @@ public class PivomodGameTests implements net.fabricmc.fabric.api.gametest.v1.Fab
         helper.assertTrue(TemperatureSystem.MAX_AMBIENT < MashTunBlockEntity.OPTIMAL_MAX,
                 "even the hottest ambient must stay below the stall temperature");
 
-        // Coldest ambient: the tun still reaches strike temperature, and waiting for the paddle
-        // does not keep burning coal once the thermostat has settled.
+        // Coldest ambient: the tun still reaches strike temperature and starts mashing by itself.
         be.clearContent();
         be.setTemperature(TemperatureSystem.MIN_AMBIENT);
         be.lockAmbientForTest(TemperatureSystem.MIN_AMBIENT);
@@ -309,16 +396,11 @@ public class PivomodGameTests implements net.fabricmc.fabric.api.gametest.v1.Fab
         while (be.getStage() == MashTunBlockEntity.STAGE_HEATING && guard++ < 4000) {
             tick(be, helper, 1);
         }
-        helper.assertTrue(be.getStage() == MashTunBlockEntity.STAGE_READY,
-                "at -25 C ambient the thermostat must still reach strike temperature, stage=" + be.getStage() + " temp=" + be.getTemperature());
-        int coalBeforeWait = be.getItem(MashTunBlockEntity.SLOT_FUEL).getCount();
-        tick(be, helper, 400);
-        helper.assertTrue(be.getStage() == MashTunBlockEntity.STAGE_READY, "tun waits for the paddle");
-        helper.assertTrue(be.getItem(MashTunBlockEntity.SLOT_FUEL).getCount() == coalBeforeWait,
-                "waiting for the paddle must not consume new coal");
+        helper.assertTrue(be.getStage() == MashTunBlockEntity.STAGE_MASHING,
+                "at -25 C ambient the thermostat must reach strike temperature and auto-start mashing, stage=" + be.getStage() + " temp=" + be.getTemperature());
         helper.assertTrue(be.getTemperature() >= MashTunBlockEntity.STRIKE_TEMP
                         && be.getTemperature() <= MashTunBlockEntity.RANGE_MAX,
-                "thermostat keeps the waiting tun in the working range, temp=" + be.getTemperature());
+                "thermostat keeps the mashing tun in the working range, temp=" + be.getTemperature());
         helper.succeed();
     }
 
@@ -346,11 +428,9 @@ public class PivomodGameTests implements net.fabricmc.fabric.api.gametest.v1.Fab
         while (be.getStage() == MashTunBlockEntity.STAGE_HEATING && guard++ < 4000) {
             tick(be, helper, 1);
         }
-        helper.assertTrue(be.getStage() == MashTunBlockEntity.STAGE_READY, "should be ready to mash, stage=" + be.getStage() + " temp=" + be.getTemperature());
+        helper.assertTrue(be.getStage() == MashTunBlockEntity.STAGE_MASHING,
+                "should start mashing automatically, stage=" + be.getStage() + " temp=" + be.getTemperature());
         helper.assertTrue(be.getTemperature() >= 60.0F, "strike temperature reached");
-
-        helper.assertTrue(be.doughIn(), "doughIn must succeed in READY");
-        helper.assertTrue(be.getStage() == MashTunBlockEntity.STAGE_MASHING, "should be mashing");
 
         guard = 0;
         while (be.getStage() == MashTunBlockEntity.STAGE_MASHING && guard++ < 8000) {
@@ -546,14 +626,8 @@ public class PivomodGameTests implements net.fabricmc.fabric.api.gametest.v1.Fab
 
     @GameTest(template = "pivomod:empty5")
     public void fermenterCycle(GameTestHelper helper) {
-        helper.assertTrue(Fermentation.TOP.rate(20.0F) == 1.0F, "20 C is optimal");
-        helper.assertTrue(Fermentation.TOP.rate(17.0F) == 0.5F, "17 C is half speed");
-        helper.assertTrue(Fermentation.TOP.rate(23.0F) == 0.5F, "23 C is half speed");
-        helper.assertTrue(Fermentation.TOP.rate(15.0F) == 0.0F, "15 C stalls");
-        helper.assertTrue(Fermentation.TOP.rate(26.0F) == 0.0F, "26 C stalls");
-
         FermenterBlockEntity be = place(helper, ModBlocks.FERMENTER, FermenterBlockEntity.class);
-        be.lockAmbientForTest(17.0F); // vessel temperature while fermenting = 20.5 C
+        be.lockAmbientForTest(17.0F); // normal room temperature: vessel at 20.5 C
         be.setItem(FermenterBlockEntity.SLOT_BOTTOM, sampleCooledWort());
         be.setItem(FermenterBlockEntity.SLOT_TOP, new ItemStack(ModItems.ALE_YEAST));
 
@@ -561,12 +635,11 @@ public class PivomodGameTests implements net.fabricmc.fabric.api.gametest.v1.Fab
         helper.assertTrue(be.getStage() == FermenterBlockEntity.STAGE_FERMENTING, "fermenter should start, stage=" + be.getStage());
         helper.assertTrue(be.getItem(FermenterBlockEntity.SLOT_BUCKET_OUT).is(Items.BUCKET), "empty bucket returned");
         helper.assertTrue(be.getItem(FermenterBlockEntity.SLOT_TOP).isEmpty(), "yeast consumed");
-        helper.assertTrue(Math.abs(be.currentTemperature() - 20.5F) < 0.01F, "vessel self-heats by 3.5 C: " + be.currentTemperature());
 
         tick(be, helper, 100);
-        helper.assertTrue(be.getProgress() >= 100.0F, "fermentation must progress at 20.5 C, progress=" + be.getProgress());
+        helper.assertTrue(be.getProgress() >= 100.0F, "fermentation must progress steadily, progress=" + be.getProgress());
 
-        be.setStageForTest(FermenterBlockEntity.STAGE_FERMENTING, Fermentation.TOP.duration - 1.0F, 0, false, sampleWort());
+        be.setStageForTest(FermenterBlockEntity.STAGE_FERMENTING, Fermentation.TOP.duration - 1.0F, sampleWort());
         tick(be, helper, 3);
         helper.assertTrue(be.getStage() == FermenterBlockEntity.STAGE_IDLE, "fermenter should unload and go idle, stage=" + be.getStage());
 
@@ -602,12 +675,8 @@ public class PivomodGameTests implements net.fabricmc.fabric.api.gametest.v1.Fab
         be.setItem(FermenterBlockEntity.SLOT_TOP, new ItemStack(ModItems.ALE_YEAST));
         helper.assertTrue(!be.startBatch(), "repeated click cannot restart or consume next batch");
         tick(be, helper, 20);
-        helper.assertTrue(be.getProgress() == 0, "lager must stall at ale temperature");
-        be.lockAmbientForTest(10.5F);
-        tick(be, helper, 10);
-        helper.assertTrue(be.getProgress() == 5, "14 C is half speed");
-        be.lockAmbientForTest(6.5F);
-        be.setStageForTest(FermenterBlockEntity.STAGE_FERMENTING, Fermentation.BOTTOM.duration - 1, 0, false, be.getBatch());
+        helper.assertTrue(be.getProgress() == 20.0F, "lager progresses on its own, progress=" + be.getProgress());
+        be.setStageForTest(FermenterBlockEntity.STAGE_FERMENTING, Fermentation.BOTTOM.duration - 1, be.getBatch());
         var active = be.saveWithoutMetadata(registry);
         be.loadWithComponents(active, registry);
         tick(be, helper, 4);
@@ -716,6 +785,10 @@ public class PivomodGameTests implements net.fabricmc.fabric.api.gametest.v1.Fab
                 "lager keeps the pale ale effects");
         helper.assertTrue(BeerStyles.HOMEBREW.bonusEffects().isEmpty(), "home brew has no bonus");
         helper.assertTrue(hasEffect(BeerStyles.SPOILED, MobEffects.HUNGER), "spoiled brew must have a downside");
+        helper.assertTrue(hasEffect(BeerStyles.SPOILED, MobEffects.CONFUSION), "spoiled brew causes nausea");
+        helper.assertTrue(hasEffect(BeerStyles.SPOILED, MobEffects.POISON), "spoiled brew poisons");
+        helper.assertTrue(hasEffect(BeerStyles.SPOILED, MobEffects.WEAKNESS), "spoiled brew weakens");
+        helper.assertTrue(hasEffect(BeerStyles.SPOILED, MobEffects.MOVEMENT_SLOWDOWN), "spoiled brew slows down");
         helper.assertTrue(totalEffectTicks(BeerStyles.IPA) > totalEffectTicks(BeerStyles.PALE_ALE), "IPA is a stronger reward than pale ale");
         helper.assertTrue(totalEffectTicks(BeerStyles.ORANGE_BEER) > totalEffectTicks(BeerStyles.PALE_ALE), "Orange Beer adds regeneration over pale ale");
         helper.assertTrue(BeerStyles.STOUT.nutrition() == 4 && BeerStyles.IPA.nutrition() == 4
@@ -803,7 +876,7 @@ public class PivomodGameTests implements net.fabricmc.fabric.api.gametest.v1.Fab
         helper.assertTrue(be.getStage() == FermenterBlockEntity.STAGE_FERMENTING
                         && be.getData(FermenterBlockEntity.DATA_PREVIEW_STYLE) == orangeIndex,
                 "orange juice flag and batch must survive save/load");
-        be.setStageForTest(FermenterBlockEntity.STAGE_FERMENTING, Fermentation.TOP.duration - 1.0F, 0, false, be.getBatch());
+        be.setStageForTest(FermenterBlockEntity.STAGE_FERMENTING, Fermentation.TOP.duration - 1.0F, be.getBatch());
         tick(be, helper, 3);
         helper.assertTrue(be.getStage() == FermenterBlockEntity.STAGE_IDLE, "orange beer batch must unload, stage=" + be.getStage());
         GreenBeerData data = be.getItem(FermenterBlockEntity.SLOT_GREEN_BEER_OUT).get(ModComponents.GREEN_BEER_DATA);
@@ -822,7 +895,7 @@ public class PivomodGameTests implements net.fabricmc.fabric.api.gametest.v1.Fab
         be.setItem(FermenterBlockEntity.SLOT_JUICE, new ItemStack(ModItems.ORANGE_JUICE));
         helper.assertTrue(be.startBatch(), "bottom-fermented orange beer must start");
         helper.assertTrue(be.getItem(FermenterBlockEntity.SLOT_JUICE).isEmpty(), "juice consumed in both modes");
-        be.setStageForTest(FermenterBlockEntity.STAGE_FERMENTING, Fermentation.BOTTOM.duration, 0, false, be.getBatch());
+        be.setStageForTest(FermenterBlockEntity.STAGE_FERMENTING, Fermentation.BOTTOM.duration, be.getBatch());
         tick(be, helper, 3);
         GreenBeerData bottomData = be.getItem(FermenterBlockEntity.SLOT_GREEN_BEER_OUT).get(ModComponents.GREEN_BEER_DATA);
         helper.assertTrue(bottomData != null && bottomData.bottomFermentation() && bottomData.orangeJuice()
@@ -842,7 +915,7 @@ public class PivomodGameTests implements net.fabricmc.fabric.api.gametest.v1.Fab
         helper.assertTrue(BeerStyles.resolve(be.getBatch(), false) == BeerStyles.HOMEBREW, "no hops stays home brew");
 
         // Three hop cones make IPA; the juice is not consumed because Orange Beer is a 2-hop recipe.
-        be.setStageForTest(FermenterBlockEntity.STAGE_IDLE, 0.0F, 0, false, HoppedWortData.EMPTY);
+        be.setStageForTest(FermenterBlockEntity.STAGE_IDLE, 0.0F, HoppedWortData.EMPTY);
         be.clearContent();
         HoppedWortData ipaWort = new HoppedWortData(Map.of(BeerStyles.GRAIN_PALE_MALT, 1),
                 Map.of(BeerStyles.HOP_HOPS, 2), Map.of(BeerStyles.HOP_HOPS, 1));
@@ -1302,7 +1375,7 @@ public class PivomodGameTests implements net.fabricmc.fabric.api.gametest.v1.Fab
     public void craftingRecipesLoaded(GameTestHelper helper) {
         var recipes = helper.getLevel().getRecipeManager();
         for (String id : List.of("ale_yeast", "bottling_table", "brewers_book", "coriander", "empty_bottle",
-                "empty_glass", "fermenter", "juniper_berries", "kettle", "malthouse", "mash_paddle", "mash_tun",
+                "empty_glass", "fermenter", "juniper_berries", "kettle", "malthouse", "mash_tun",
                 "heat_lamp", "mill", "orange_juice", "pouring_beer_glass", "radler", "thermometer")) {
             helper.assertTrue(recipes.byKey(Pivomod.id(id)).isPresent(), "Missing recipe " + id);
         }
@@ -1410,7 +1483,7 @@ public class PivomodGameTests implements net.fabricmc.fabric.api.gametest.v1.Fab
         long modAdvancements = manager.getAllAdvancements().stream()
                 .filter(holder -> holder.id().getNamespace().equals(Pivomod.MOD_ID))
                 .count();
-        helper.assertTrue(modAdvancements == 26, "Expected 26 pivomod advancements, got " + modAdvancements);
+        helper.assertTrue(modAdvancements == 25, "Expected 25 pivomod advancements, got " + modAdvancements);
         helper.succeed();
     }
 
