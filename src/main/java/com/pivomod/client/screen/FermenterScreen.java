@@ -108,24 +108,23 @@ public class FermenterScreen extends MachineScreen<FermenterMenu> {
             String key = mode == Fermentation.TOP ? "top" : "bottom";
             Component info = Component.translatable("gui.pivomod.fermenter.mode_info",
                     Component.translatable("gui.pivomod.fermenter." + key),
-                    mode.optimalMin + "–" + mode.optimalMax + " °C");
+                    mode.duration / 1200);
             graphics.drawString(font, info, leftPos + (PANEL_W - font.width(info)) / 2, topPos + 59,
                     0x4A3A2A, false);
             drawProgressBar(graphics, 62, 69, 96, 4, progress, 0x4F7A3A);
         }
         ThermometerWidget.render(graphics, font, leftPos + 190, topPos + 6, temp,
-                mode == null ? ThermometerWidget.NO_ZONE : mode.optimalMin,
-                mode == null ? ThermometerWidget.NO_ZONE : mode.optimalMax);
+                ThermometerWidget.NO_ZONE, ThermometerWidget.NO_ZONE);
 
         String status = "stage." + stage;
         if (stage == STAGE_IDLE && menu.getData(DATA_CAN_START) != 0) {
             status = "ready";
         } else if (stage == STAGE_IDLE && menu.getSlot(SLOT_TOP).hasItem() && menu.getSlot(SLOT_BOTTOM).hasItem()) {
             status = "bucket_full";
-        } else if (stage == STAGE_FERMENTING && mode != null && mode.rate(temp) == 0) {
-            status = temp < mode.optimalMin ? "cold" : "hot";
+        } else if (stage == STAGE_FERMENTING && temp > OVERHEAT_TEMP) {
+            status = "overheat";
         }
         drawStatus(graphics, Component.translatable("gui.pivomod.fermenter." + status), progress,
-                overheat > 0 ? 0xB03030 : 0x3F3528);
+                overheat > 0 || (stage == STAGE_FERMENTING && temp > OVERHEAT_TEMP) ? 0xB03030 : 0x3F3528);
     }
 }

@@ -5,8 +5,8 @@
     "I": {
       "item": "minecraft:iron_ingot"
     },
-    "B": {
-      "item": "minecraft:bucket"
+    "C": {
+      "item": "minecraft:copper_ingot"
     },
     "S": {
       "tag": "minecraft:stone_crafting_materials"
@@ -14,7 +14,7 @@
   },
   "pattern": [
     "III",
-    "IBI",
+    "ICI",
     "SSS"
   ],
   "result": {

@@ -109,6 +109,23 @@ public class PivomodJeiPlugin implements IModPlugin {
                 Component.translatable("jei.pivomod.info.glass"));
         registration.addIngredientInfo(new ItemStack(ModItems.HEAT_LAMP), VanillaTypes.ITEM_STACK,
                 Component.translatable("jei.pivomod.info.heat_lamp"));
+        addMachineInfo(registration, ModItems.MALTHOUSE, "malthouse");
+        addMachineInfo(registration, ModItems.MILL, "mill");
+        addMachineInfo(registration, ModItems.MASH_TUN, "mash_tun");
+        addMachineInfo(registration, ModItems.KETTLE, "kettle");
+        addMachineInfo(registration, ModItems.FERMENTER, "fermenter");
+        addMachineInfo(registration, ModItems.BOTTLING_TABLE, "bottling_table");
+    }
+
+    /** Short usage hint for a machine item in JEI, sharing the tooltip text of the item. */
+    private static void addMachineInfo(IRecipeRegistration registration, ItemLike item, String id) {
+        Component text = Component.empty()
+                .append(Component.translatable("tooltip.pivomod.machine." + id + ".1"))
+                .append(Component.literal("\n\n"))
+                .append(Component.translatable("tooltip.pivomod.machine." + id + ".2"))
+                .append(Component.literal("\n"))
+                .append(Component.translatable("tooltip.pivomod.machine." + id + ".3"));
+        registration.addIngredientInfo(new ItemStack(item), VanillaTypes.ITEM_STACK, text);
     }
 
     @Override

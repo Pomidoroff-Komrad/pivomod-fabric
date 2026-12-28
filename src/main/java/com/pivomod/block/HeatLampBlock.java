@@ -2,9 +2,22 @@ package com.pivomod.block;
 
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * Heat lamp: emits full light and warms the air around it (see TemperatureSystem).
@@ -12,6 +25,10 @@ import net.minecraft.world.level.block.state.BlockState;
  * grow faster while the lamp is lit and set their {@code quality} property:
  * one nearby lamp = quality 1 (x2 growth attempts), two or more lamps = quality 2 (x3).
  * The lamp also counts as local warmth and wakes crops from seasonal dormancy.
+ *
+ * <p>The lamp is a surface fixture: {@link #FACING} points away from the supporting block,
+ * so it can be mounted on the floor ({@code up}), on the ceiling ({@code down}) or on a wall
+ * ({@code north/south/east/west}).</p>
  */
 public class HeatLampBlock extends Block {
     public static final int LIGHT_LEVEL = 15;
@@ -23,15 +40,85 @@ public class HeatLampBlock extends Block {
     public static final float HEAT_POINTS = 4.0F;
     public static final int MAX_LEVEL = 2;
 
+    public static final DirectionProperty FACING = BlockStateProperties.FACING;
     public static final MapCodec<HeatLampBlock> CODEC = simpleCodec(HeatLampBlock::new);
+
+    // The fixture is 14 model units deep from its mounting plate to the lens, with an
+    // 8x8 cross-section around the block centre (see models/block/heat_lamp.json).
+    private static final VoxelShape SHAPE_UP = Shapes.box(4.0 / 16.0, 0.0, 4.0 / 16.0, 12.0 / 16.0, 14.0 / 16.0, 12.0 / 16.0);
+    private static final VoxelShape SHAPE_DOWN = Shapes.box(4.0 / 16.0, 2.0 / 16.0, 4.0 / 16.0, 12.0 / 16.0, 1.0, 12.0 / 16.0);
+    private static final VoxelShape SHAPE_NORTH = Shapes.box(4.0 / 16.0, 4.0 / 16.0, 2.0 / 16.0, 12.0 / 16.0, 12.0 / 16.0, 1.0);
+    private static final VoxelShape SHAPE_SOUTH = Shapes.box(4.0 / 16.0, 4.0 / 16.0, 0.0, 12.0 / 16.0, 12.0 / 16.0, 14.0 / 16.0);
+    private static final VoxelShape SHAPE_EAST = Shapes.box(0.0, 4.0 / 16.0, 4.0 / 16.0, 14.0 / 16.0, 12.0 / 16.0, 12.0 / 16.0);
+    private static final VoxelShape SHAPE_WEST = Shapes.box(2.0 / 16.0, 4.0 / 16.0, 4.0 / 16.0, 1.0, 12.0 / 16.0, 12.0 / 16.0);
 
     public HeatLampBlock(Properties properties) {
         super(properties);
+        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.UP));
     }
 
     @Override
     protected MapCodec<? extends Block> codec() {
         return CODEC;
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(FACING);
+    }
+
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
+        BlockState state = this.defaultBlockState().setValue(FACING, context.getClickedFace());
+        return state.canSurvive(context.getLevel(), context.getClickedPos()) ? state : null;
+    }
+
+    @Override
+    protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
+        Direction facing = state.getValue(FACING);
+        BlockPos supportPos = pos.relative(facing.getOpposite());
+        return level.getBlockState(supportPos).isFaceSturdy(level, supportPos, facing);
+    }
+
+    @Override
+    protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState,
+                                     LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+        Direction support = state.getValue(FACING).getOpposite();
+        if (direction == support && !state.canSurvive(level, pos)) {
+            return Blocks.AIR.defaultBlockState();
+        }
+        return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
+    }
+
+    @Override
+    protected BlockState rotate(BlockState state, Rotation rotation) {
+        return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+    }
+
+    @Override
+    protected BlockState mirror(BlockState state, Mirror mirror) {
+        return state.rotate(mirror.getRotation(state.getValue(FACING)));
+    }
+
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return shapeFor(state.getValue(FACING));
+    }
+
+    @Override
+    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return shapeFor(state.getValue(FACING));
+    }
+
+    private static VoxelShape shapeFor(Direction facing) {
+        return switch (facing) {
+            case DOWN -> SHAPE_DOWN;
+            case NORTH -> SHAPE_NORTH;
+            case SOUTH -> SHAPE_SOUTH;
+            case EAST -> SHAPE_EAST;
+            case WEST -> SHAPE_WEST;
+            default -> SHAPE_UP;
+        };
     }
 
     /**

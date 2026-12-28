@@ -36,6 +36,7 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
     private int ambientTimer;
     private boolean ambientLocked;
     private boolean ticketHeld;
+    private boolean partsChecked;
     private int[] allSlots;
 
     protected MachineBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state, int slotCount) {
@@ -47,6 +48,13 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
 
     /** Called every game tick on the server. */
     public final void serverTick(ServerLevel level, BlockPos pos, BlockState state) {
+        if (!partsChecked) {
+            partsChecked = true;
+            // Grows the footprint of an old single-block machine loaded from an earlier save.
+            if (state.getBlock() instanceof MachineBlock machine && machine.isController(state)) {
+                machine.ensureParts(level, pos, state);
+            }
+        }
         if (!ambientLocked && --ambientTimer <= 0) {
             // Own block excluded: the machine's fire is modelled by heatDelta, not by ambient.
             ambient = TemperatureSystem.machineAmbient(level, pos);

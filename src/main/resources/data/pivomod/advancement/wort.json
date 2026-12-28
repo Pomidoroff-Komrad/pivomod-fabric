@@ -26,5 +26,5 @@
       }
     }
   },
-  "parent": "pivomod:dough_in"
+  "parent": "pivomod:mash_tun"
 }

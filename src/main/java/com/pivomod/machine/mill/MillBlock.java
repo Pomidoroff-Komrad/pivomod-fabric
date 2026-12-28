@@ -20,4 +20,14 @@ public class MillBlock extends MachineBlock {
     protected MachineBlockEntity createBlockEntity(BlockPos pos, BlockState state) {
         return new MillBlockEntity(pos, state);
     }
+
+    @Override
+    protected int footprintWidth() {
+        return 2;
+    }
+
+    @Override
+    protected int footprintDepth() {
+        return 1;
+    }
 }

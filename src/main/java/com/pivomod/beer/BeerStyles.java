@@ -84,7 +84,10 @@ public final class BeerStyles {
             SPOILED_ID, 2.0F, 8, 8, 0x8A7A3A, 1, 0.5F,
             List.of(
                     new BeerStyle.BonusEffect(MobEffects.CONFUSION, 300, 0),
-                    new BeerStyle.BonusEffect(MobEffects.HUNGER, 600, 0)
+                    new BeerStyle.BonusEffect(MobEffects.HUNGER, 600, 0),
+                    new BeerStyle.BonusEffect(MobEffects.POISON, 200, 0),
+                    new BeerStyle.BonusEffect(MobEffects.WEAKNESS, 600, 0),
+                    new BeerStyle.BonusEffect(MobEffects.MOVEMENT_SLOWDOWN, 400, 0)
             )));
 
     private BeerStyles() {

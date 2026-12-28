@@ -51,7 +51,6 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.EMPTY_GLASS);
                 // Tools
                 output.accept(ModItems.THERMOMETER);
-                output.accept(ModItems.MASH_PADDLE);
                 output.accept(ModItems.BREWERS_BOOK);
                 output.accept(ModItems.HEAT_LAMP);
                 // Machines

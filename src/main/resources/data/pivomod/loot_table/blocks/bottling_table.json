@@ -8,6 +8,13 @@
       "conditions": [
         {
           "condition": "minecraft:survives_explosion"
+        },
+        {
+          "condition": "minecraft:block_state_property",
+          "block": "pivomod:bottling_table",
+          "properties": {
+            "part": "0"
+          }
         }
       ],
       "entries": [

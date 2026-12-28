@@ -54,12 +54,13 @@ public final class TutorialEvents {
 
     public static void onLogin(ServerPlayer player) {
         TutorialState state = player.getAttachedOrCreate(ModAttachments.TUTORIAL);
-        grantStarterBook(player, state);
+        boolean newBook = grantStarterBook(player, state);
         advanceState(player, state);
         // The first packet of a session is silent: the client just adopts the current state.
         net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player, new TutorialProgressPayload(state.done, true));
-        if (state.done == 0 && !state.replaying) {
+        if (newBook && !state.replaying) {
             player.displayClientMessage(Component.translatable("message.pivomod.tutorial.welcome").withStyle(ChatFormatting.GOLD), false);
+            player.displayClientMessage(Component.translatable("message.pivomod.tutorial.welcome2").withStyle(ChatFormatting.GRAY), false);
         }
     }
 

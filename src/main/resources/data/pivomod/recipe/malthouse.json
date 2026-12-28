@@ -5,8 +5,8 @@
     "P": {
       "tag": "minecraft:planks"
     },
-    "C": {
-      "item": "minecraft:cauldron"
+    "B": {
+      "item": "minecraft:bucket"
     },
     "F": {
       "item": "minecraft:furnace"
@@ -14,7 +14,7 @@
   },
   "pattern": [
     "PPP",
-    "PCP",
+    "PBP",
     "PFP"
   ],
   "result": {

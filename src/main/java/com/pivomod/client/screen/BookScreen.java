@@ -105,12 +105,15 @@ public class BookScreen extends Screen {
             return;
         }
 
-        // On first open the book jumps straight to the chapter of the current quest step.
+        // On first open the book shows the short "How to start" cheat sheet while the player is
+        // still on the first steps; after that it jumps to the current quest chapter.
         if (!initialised) {
             initialised = true;
-            String chapter = BookTutorial.currentChapterId();
-            if (chapter != null) {
-                selectedId = chapter;
+            TutorialSteps.Step active = TutorialSteps.active(ClientTutorial.mask());
+            if (active == null || active.number() <= 3) {
+                selectedId = "guide_start";
+            } else {
+                selectedId = active.chapter();
             }
         }
 

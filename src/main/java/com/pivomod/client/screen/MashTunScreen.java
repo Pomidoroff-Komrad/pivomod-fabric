@@ -19,7 +19,7 @@ public class MashTunScreen extends MachineScreen<MashTunMenu> {
         float temp = menu.getData(MashTunBlockEntity.DATA_TEMP) / 10.0F;
 
         drawArrow(graphics, 115, 21, progress);
-        boolean burning = stage == MashTunBlockEntity.STAGE_HEATING || stage == MashTunBlockEntity.STAGE_READY
+        boolean burning = stage == MashTunBlockEntity.STAGE_HEATING
                 || stage == MashTunBlockEntity.STAGE_MASHING;
         drawFlame(graphics, 58, 22, burning ? menu.getData(MashTunBlockEntity.DATA_BURN) : 0,
                 burning ? menu.getData(MashTunBlockEntity.DATA_BURN_TOTAL) : 0);

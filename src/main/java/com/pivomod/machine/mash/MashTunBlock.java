@@ -1,11 +1,9 @@
 package com.pivomod.machine.mash;
 
 import com.mojang.serialization.MapCodec;
-import com.pivomod.item.MashPaddleItem;
 import com.pivomod.machine.MachineBlock;
 import com.pivomod.machine.MachineBlockEntity;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class MashTunBlock extends MachineBlock {
@@ -28,9 +26,13 @@ public class MashTunBlock extends MachineBlock {
         return 4.0F;
     }
 
-    /** The mash paddle doughs in at 60 C: its useOn must win over opening the menu. */
     @Override
-    protected boolean isHandledByItem(ItemStack stack) {
-        return stack.getItem() instanceof MashPaddleItem;
+    protected int footprintWidth() {
+        return 2;
+    }
+
+    @Override
+    protected int footprintDepth() {
+        return 2;
     }
 }
