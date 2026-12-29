@@ -8,7 +8,7 @@
     "brass": "pivomod:block/brass",
     "glass": "pivomod:block/glass_clear",
     "sight": "pivomod:block/fermenter_sight_lit",
-    "gauge": "pivomod:block/gauge"
+    "gauge": "pivomod:block/gauge_active"
   },
   "elements": [
     {

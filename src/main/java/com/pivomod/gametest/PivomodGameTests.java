@@ -11,6 +11,7 @@ import com.pivomod.beer.BeerSpices;
 import com.pivomod.beer.BeerStyle;
 import com.pivomod.beer.BeerStyles;
 import com.pivomod.block.HeatLampBlock;
+import com.pivomod.block.JuniperBushBlock;
 import com.pivomod.component.BeerData;
 import com.pivomod.component.GreenBeerData;
 import com.pivomod.component.HoppedWortData;
@@ -47,11 +48,14 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemNameBlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.crafting.CraftingInput;
@@ -65,6 +69,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -281,8 +287,10 @@ public class PivomodGameTests implements net.fabricmc.fabric.api.gametest.v1.Fab
         helper.assertTrue(be.cycleMode() && be.getMode() == MaltType.DARK, "first click selects dark");
         helper.assertTrue(be.cycleMode() && be.getMode() == MaltType.ROASTED, "second click selects roasted");
         helper.assertTrue(be.cycleMode() && be.getMode() == MaltType.PALE, "third click returns to pale");
-        helper.assertTrue(MaltType.PALE.durationTicks == 2400 && MaltType.DARK.durationTicks == 3000
-                && MaltType.ROASTED.durationTicks == 3600, "kiln durations 2:00 / 2:30 / 3:00");
+        helper.assertTrue(MalthouseBlockEntity.TIME_STEEP == 1200 && MalthouseBlockEntity.TIME_GERM == 2400,
+                "steeping 1:00 and germination 2:00");
+        helper.assertTrue(MaltType.PALE.durationTicks == 1200 && MaltType.DARK.durationTicks == 1500
+                && MaltType.ROASTED.durationTicks == 1800, "kiln durations 1:00 / 1:15 / 1:30");
         helper.assertTrue(MaltType.PALE.maxTemp < MaltType.DARK.minTemp && MaltType.DARK.maxTemp < MaltType.ROASTED.minTemp,
                 "kiln temperature ranges must not overlap");
         helper.assertTrue(TemperatureSystem.MIN_AMBIENT + MalthouseBlockEntity.PROFILE.heatDelta() >= MaltType.ROASTED.targetTemp,
@@ -1304,6 +1312,10 @@ public class PivomodGameTests implements net.fabricmc.fabric.api.gametest.v1.Fab
         TutorialState restored = TutorialState.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, json)
                 .result().orElseThrow();
         helper.assertTrue(restored.bookGiven && restored.done == 1 && restored.flags == 2, "bookGiven persists in the attachment codec");
+        for (String recipe : List.of("malthouse", "ale_yeast", "mill", "thermometer", "heat_lamp")) {
+            helper.assertTrue(player.getRecipeBook().contains(Pivomod.id(recipe)),
+                    "crafting recipe must be visible in the crafting table recipe book: " + recipe);
+        }
         player.discard();
         helper.succeed();
     }
@@ -1342,6 +1354,55 @@ public class PivomodGameTests implements net.fabricmc.fabric.api.gametest.v1.Fab
     }
 
     @GameTest(template = "pivomod:empty5")
+    public void machineWorkingStateTracksActivity(GameTestHelper helper) {
+        MillBlockEntity be = place(helper, ModBlocks.MILL, MillBlockEntity.class);
+        ServerLevel level = helper.getLevel();
+        BlockPos pos = helper.absolutePos(POS);
+        helper.assertTrue(!level.getBlockState(pos).getValue(MachineBlock.WORKING),
+                "idle mill must not be marked as working");
+        be.setItem(MillBlockEntity.SLOT_INPUT, new ItemStack(ModItems.MALT));
+        tick(be, helper, 1);
+        helper.assertTrue(be.getStage() == MillBlockEntity.STAGE_WORKING, "mill must start working");
+        helper.assertTrue(level.getBlockState(pos).getValue(MachineBlock.WORKING),
+                "working mill must expose working=true for its animated model");
+        tick(be, helper, MillBlockEntity.TIME_PER_ITEM);
+        helper.assertTrue(be.getStage() == MillBlockEntity.STAGE_IDLE, "mill must finish after its work time");
+        helper.assertTrue(!level.getBlockState(pos).getValue(MachineBlock.WORKING),
+                "finished mill must clear working=false and return to the idle model");
+        helper.succeed();
+    }
+
+    @GameTest(template = "pivomod:empty5")
+    public void hopSeedsAndRhizomePlantHops(GameTestHelper helper) {
+        helper.assertTrue(ModItems.HOP_SEEDS instanceof ItemNameBlockItem seedsItem
+                && seedsItem.getBlock() == ModBlocks.HOP_CROP, "hop seeds must plant the hop crop");
+        helper.assertTrue(ModItems.HOP_RHIZOME instanceof ItemNameBlockItem rhizomeItem
+                && rhizomeItem.getBlock() == ModBlocks.HOP_CROP, "hop rhizome must still plant the hop crop");
+        helper.assertTrue(ModBlocks.HOP_CROP.getStateDefinition().getProperty("quality") != null,
+                "hop crop must keep the heat-lamp quality property");
+
+        ServerLevel level = helper.getLevel();
+        BlockPos rel = POS;
+        BlockPos farmlandRel = rel.below();
+        helper.setBlock(farmlandRel, Blocks.FARMLAND);
+        helper.setBlock(rel, Blocks.AIR);
+        var player = helper.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.HOP_SEEDS, 2));
+        BlockPos farmland = helper.absolutePos(farmlandRel);
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(farmland), Direction.UP, farmland, false);
+        ItemStack seeds = player.getMainHandItem();
+        var result = seeds.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+        helper.assertTrue(result.consumesAction(), "using hop seeds on farmland must plant them");
+        helper.assertTrue(level.getBlockState(helper.absolutePos(rel)).is(ModBlocks.HOP_CROP),
+                "hop seeds must place a hop crop block");
+        helper.assertTrue(seeds.getCount() == 1,
+                "planting hop seeds must consume one seed, got " + seeds.getCount());
+        player.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = "pivomod:empty5")
     public void orangeJuiceAndPeelRecipe(GameTestHelper helper) {
         OrangeJuiceRecipe recipe = new OrangeJuiceRecipe(CraftingBookCategory.MISC);
         List<ItemStack> items = new ArrayList<>(List.of(ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY,
@@ -1375,11 +1436,13 @@ public class PivomodGameTests implements net.fabricmc.fabric.api.gametest.v1.Fab
     public void craftingRecipesLoaded(GameTestHelper helper) {
         var recipes = helper.getLevel().getRecipeManager();
         for (String id : List.of("ale_yeast", "bottling_table", "brewers_book", "coriander", "empty_bottle",
-                "empty_glass", "fermenter", "juniper_berries", "kettle", "malthouse", "mash_tun",
+                "empty_glass", "fermenter", "kettle", "malthouse", "mash_tun",
                 "heat_lamp", "mill", "orange_juice", "pouring_beer_glass", "radler", "thermometer")) {
             helper.assertTrue(recipes.byKey(Pivomod.id(id)).isPresent(), "Missing recipe " + id);
         }
         helper.assertFalse(recipes.byKey(Pivomod.id("orange_peel")).isPresent(), "old illogical peel recipe must be removed");
+        helper.assertFalse(recipes.byKey(Pivomod.id("juniper_berries")).isPresent(),
+                "juniper berries must be picked from a juniper bush, not crafted");
         helper.succeed();
     }
 
@@ -1482,8 +1545,11 @@ public class PivomodGameTests implements net.fabricmc.fabric.api.gametest.v1.Fab
         }
         long modAdvancements = manager.getAllAdvancements().stream()
                 .filter(holder -> holder.id().getNamespace().equals(Pivomod.MOD_ID))
+                .filter(holder -> !holder.id().getPath().startsWith("recipes/"))
                 .count();
         helper.assertTrue(modAdvancements == 25, "Expected 25 pivomod advancements, got " + modAdvancements);
+        helper.assertTrue(manager.get(Pivomod.id("recipes/malthouse")) != null, "Missing recipe advancement for malthouse");
+        helper.assertTrue(manager.get(Pivomod.id("recipes/ale_yeast")) != null, "Missing recipe advancement for ale_yeast");
         helper.succeed();
     }
 
@@ -1516,7 +1582,7 @@ public class PivomodGameTests implements net.fabricmc.fabric.api.gametest.v1.Fab
     @GameTest(template = "pivomod:empty5")
     public void wildPlantsGrowInTheirBiomes(GameTestHelper helper) {
         var access = helper.getLevel().registryAccess();
-        for (String id : List.of("wild_barley", "wild_hops", "orange_tree")) {
+        for (String id : List.of("wild_barley", "wild_hops", "juniper_bush", "orange_tree")) {
             var key = ResourceKey.create(Registries.PLACED_FEATURE, Pivomod.id(id));
             var feature = access.registryOrThrow(Registries.PLACED_FEATURE).getHolderOrThrow(key);
             helper.assertTrue(feature.value().placement().stream().anyMatch(HeightmapPlacement.class::isInstance),
@@ -1532,6 +1598,72 @@ public class PivomodGameTests implements net.fabricmc.fabric.api.gametest.v1.Fab
         for (var biome : List.of(Biomes.FOREST, Biomes.MEADOW, Biomes.SWAMP, Biomes.RIVER)) {
             helper.assertTrue(biomeHasFeature(access, biome, "wild_hops"), "Wild hops should grow in " + biome.location());
         }
+        helper.assertTrue(biomeHasFeature(access, Biomes.TAIGA, "juniper_bush"), "Juniper bushes should grow in taiga");
+        helper.assertTrue(biomeHasFeature(access, Biomes.FOREST, "juniper_bush"), "Juniper bushes should grow in forests");
+        helper.assertTrue(!biomeHasFeature(access, Biomes.PLAINS, "juniper_bush"),
+                "Juniper bushes should not grow on plains");
+        helper.succeed();
+    }
+
+    @GameTest(template = "pivomod:empty5")
+    public void juniperBushPickRegrowAndDrop(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos rel = POS;
+        BlockPos pos = helper.absolutePos(rel);
+        helper.setBlock(rel.below(), Blocks.GRASS_BLOCK);
+        helper.setBlock(rel, ModBlocks.JUNIPER_BUSH.defaultBlockState()
+                .setValue(JuniperBushBlock.BERRIES, true));
+        var player = helper.makeMockServerPlayerInLevel();
+        AABB area = new AABB(pos).inflate(4.0);
+        level.getEntitiesOfClass(ItemEntity.class, area).forEach(ItemEntity::discard);
+
+        helper.useBlock(rel, player);
+        int picked = 0;
+        for (ItemEntity drop : level.getEntitiesOfClass(ItemEntity.class, area)) {
+            if (drop.getItem().is(ModItems.JUNIPER_BERRIES)) {
+                picked += drop.getItem().getCount();
+            }
+            drop.discard();
+        }
+        helper.assertTrue(picked >= 2 && picked <= 3,
+                "right-clicking a juniper bush must pick 2-3 berries, got " + picked);
+        BlockState empty = level.getBlockState(pos);
+        helper.assertTrue(!empty.getValue(JuniperBushBlock.BERRIES), "picked juniper bush must become empty");
+
+        helper.useBlock(rel, player);
+        int second = 0;
+        for (ItemEntity drop : level.getEntitiesOfClass(ItemEntity.class, area)) {
+            if (drop.getItem().is(ModItems.JUNIPER_BERRIES)) {
+                second += drop.getItem().getCount();
+            }
+            drop.discard();
+        }
+        helper.assertTrue(second == 0, "an empty juniper bush must not give berries again, got " + second);
+
+        // Bone meal brings the berries back at once; random ticks also regrow them over time.
+        ModBlocks.JUNIPER_BUSH.performBonemeal(level, level.random, pos, empty);
+        helper.assertTrue(level.getBlockState(pos).getValue(JuniperBushBlock.BERRIES),
+                "bone meal must regrow juniper berries");
+        level.setBlock(pos, empty, Block.UPDATE_ALL);
+        RandomSource regrowRandom = RandomSource.create(20261228L);
+        for (int i = 0; i < 32 && !level.getBlockState(pos).getValue(JuniperBushBlock.BERRIES); i++) {
+            level.getBlockState(pos).randomTick(level, pos, regrowRandom);
+        }
+        helper.assertTrue(level.getBlockState(pos).getValue(JuniperBushBlock.BERRIES),
+                "random ticks must regrow juniper berries");
+
+        // Breaking a bush that still has berries drops 1-2 berries from its loot table.
+        level.destroyBlock(pos, true);
+        int broken = 0;
+        for (ItemEntity drop : level.getEntitiesOfClass(ItemEntity.class, area)) {
+            if (drop.getItem().is(ModItems.JUNIPER_BERRIES)) {
+                broken += drop.getItem().getCount();
+            }
+            drop.discard();
+        }
+        helper.assertTrue(broken >= 1 && broken <= 2,
+                "breaking a juniper bush with berries must drop 1-2 berries, got " + broken);
+        player.discard();
         helper.succeed();
     }
 

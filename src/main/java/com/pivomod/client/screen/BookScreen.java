@@ -154,13 +154,18 @@ public class BookScreen extends Screen {
                 rebuildWidgets();
             }));
         }
-        // Once the quest is finished, the bottom of the left page offers another run.
+        // Bottom-left: the separate recipe-tree screen, and another quest run once finished.
         if (ClientTutorial.mask() == TutorialSteps.ALL) {
-            addRenderableWidget(new BookButton(leftPos + LEFT_X, topPos + BUTTON_Y, 100, BUTTON_H,
+            addRenderableWidget(new BookButton(leftPos + LEFT_X, topPos + BUTTON_Y, 86, BUTTON_H,
                     Component.translatable("gui.pivomod.book.restart"), () -> {
                 net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(RestartTutorialPayload.INSTANCE);
                 this.onClose();
             }));
+            addRenderableWidget(new BookButton(leftPos + LEFT_X + 88, topPos + BUTTON_Y, 48, BUTTON_H,
+                    Component.translatable("gui.pivomod.book.tree"), () -> minecraft.setScreen(new RecipeTreeScreen(this))));
+        } else {
+            addRenderableWidget(new BookButton(leftPos + LEFT_X, topPos + BUTTON_Y, 64, BUTTON_H,
+                    Component.translatable("gui.pivomod.book.tree"), () -> minecraft.setScreen(new RecipeTreeScreen(this))));
         }
     }
 

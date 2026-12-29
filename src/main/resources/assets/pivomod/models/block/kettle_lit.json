@@ -7,7 +7,7 @@
     "copper": "pivomod:block/kettle_copper",
     "copper_dark": "pivomod:block/kettle_copper_dark",
     "flue": "pivomod:block/kettle_flue",
-    "manway": "pivomod:block/kettle_manway",
+    "manway": "pivomod:block/kettle_manway_active",
     "brass": "pivomod:block/brass",
     "iron": "pivomod:block/iron",
     "fire": "pivomod:block/fire_door_lit"

@@ -1,5 +1,6 @@
 package com.pivomod.client.widget;
 
+import com.pivomod.client.MachineFx;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractButton;
@@ -42,6 +43,16 @@ public class ParchmentButton extends AbstractButton {
             graphics.fill(x + 1, y + 1, x + w - 1, y + 2, highlight);
         }
         graphics.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, shadow);
+        if (enabled) {
+            // A soft highlight sweeps across the button while it is active.
+            double t = MachineFx.time();
+            int sweep = (int) Math.round((t * 24.0) % (w + 28.0)) - 14;
+            int sx1 = Math.max(x + 1, x + sweep);
+            int sx2 = Math.min(x + w - 1, x + sweep + 10);
+            if (sx2 > sx1) {
+                graphics.fill(sx1, y + 2, sx2, y + h - 2, hovered ? 0x40FFFFFF : 0x24FFFFFF);
+            }
+        }
         int textColor = enabled ? (hovered ? 0xFF2A1808 : 0xFF3A2410) : 0xFF71624E;
         var font = Minecraft.getInstance().font;
         graphics.drawString(font, getMessage(), x + (w - font.width(getMessage())) / 2, y + (h - 8) / 2, textColor, false);

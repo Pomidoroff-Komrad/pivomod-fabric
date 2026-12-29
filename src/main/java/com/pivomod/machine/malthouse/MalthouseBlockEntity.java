@@ -22,7 +22,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Malthouse: barley + water -> steep (3000) -> germinate (8000) -> kiln dry at the selected
+ * Malthouse: barley + water -> steep (1200) -> germinate (2400) -> kiln dry at the selected
  * mode's temperature range -> light, dark or roasted malt.
  * Numbers: README.md
  */
@@ -40,9 +40,9 @@ public class MalthouseBlockEntity extends MachineBlockEntity {
     public static final int STAGE_KILNING = 3;
     public static final int STAGE_OUTPUT = 4;
 
-    public static final int TIME_STEEP = 3000;
-    public static final int TIME_GERM = 8000;
-    public static final int TIME_KILN = 2400;
+    public static final int TIME_STEEP = 1200;
+    public static final int TIME_GERM = 2400;
+    public static final int TIME_KILN = 1200;
     public static final int MAX_BATCH = 8;
 
     public static final int DATA_TEMP = 0;

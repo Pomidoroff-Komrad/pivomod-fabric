@@ -15,9 +15,9 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 import java.util.Locale;
 
 /**
- * Mod commands: {@code /pivomod locate barley|hops|crop|orange} reports the nearest wild
- * barley, wild hops, barley crop or orange tree leaves in the loaded chunks around the player
- * (useful when hunting for plants to complete the tutorial or a replay). Vanilla
+ * Mod commands: {@code /pivomod locate barley|hops|juniper|crop|orange} reports the nearest wild
+ * barley, wild hops, juniper bush, barley crop or orange tree leaves in the loaded chunks around
+ * the player (useful when hunting for plants to complete the tutorial or a replay). Vanilla
  * {@code /locate} only knows structures and biomes, so this fills the gap for mod blocks.
  */
 public final class PivomodCommands {
@@ -35,6 +35,7 @@ public final class PivomodCommands {
                                 .suggests((context, builder) -> {
                                     builder.suggest("barley");
                                     builder.suggest("hops");
+                                    builder.suggest("juniper");
                                     builder.suggest("crop");
                                     builder.suggest("orange");
                                     return builder.buildFuture();
@@ -54,6 +55,10 @@ public final class PivomodCommands {
             case "hops", "wild_hops" -> {
                 key = "hops";
                 target = ModBlocks.WILD_HOPS;
+            }
+            case "juniper", "juniper_bush" -> {
+                key = "juniper";
+                target = ModBlocks.JUNIPER_BUSH;
             }
             case "crop", "barley_crop" -> {
                 key = "crop";

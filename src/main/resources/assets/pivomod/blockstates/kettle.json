@@ -1,122 +1,242 @@
 {
   "variants": {
-    "facing=north,lit=false,part=0": {
+    "facing=north,lit=false,part=0,working=false": {
       "model": "pivomod:block/kettle"
     },
-    "facing=north,lit=false,part=1": {
+    "facing=north,lit=false,part=1,working=false": {
       "model": "pivomod:block/kettle"
     },
-    "facing=north,lit=false,part=2": {
+    "facing=north,lit=false,part=2,working=false": {
       "model": "pivomod:block/kettle"
     },
-    "facing=north,lit=false,part=3": {
+    "facing=north,lit=false,part=3,working=false": {
       "model": "pivomod:block/kettle"
     },
-    "facing=north,lit=true,part=0": {
+    "facing=north,lit=false,part=0,working=true": {
+      "model": "pivomod:block/kettle_active"
+    },
+    "facing=north,lit=false,part=1,working=true": {
+      "model": "pivomod:block/kettle_active"
+    },
+    "facing=north,lit=false,part=2,working=true": {
+      "model": "pivomod:block/kettle_active"
+    },
+    "facing=north,lit=false,part=3,working=true": {
+      "model": "pivomod:block/kettle_active"
+    },
+    "facing=north,lit=true,part=0,working=false": {
       "model": "pivomod:block/kettle_lit"
     },
-    "facing=north,lit=true,part=1": {
+    "facing=north,lit=true,part=1,working=false": {
       "model": "pivomod:block/kettle_lit"
     },
-    "facing=north,lit=true,part=2": {
+    "facing=north,lit=true,part=2,working=false": {
       "model": "pivomod:block/kettle_lit"
     },
-    "facing=north,lit=true,part=3": {
+    "facing=north,lit=true,part=3,working=false": {
       "model": "pivomod:block/kettle_lit"
     },
-    "facing=east,lit=false,part=0": {
+    "facing=north,lit=true,part=0,working=true": {
+      "model": "pivomod:block/kettle_lit"
+    },
+    "facing=north,lit=true,part=1,working=true": {
+      "model": "pivomod:block/kettle_lit"
+    },
+    "facing=north,lit=true,part=2,working=true": {
+      "model": "pivomod:block/kettle_lit"
+    },
+    "facing=north,lit=true,part=3,working=true": {
+      "model": "pivomod:block/kettle_lit"
+    },
+    "facing=east,lit=false,part=0,working=false": {
       "model": "pivomod:block/kettle",
       "y": 90
     },
-    "facing=east,lit=false,part=1": {
+    "facing=east,lit=false,part=1,working=false": {
       "model": "pivomod:block/kettle",
       "y": 90
     },
-    "facing=east,lit=false,part=2": {
+    "facing=east,lit=false,part=2,working=false": {
       "model": "pivomod:block/kettle",
       "y": 90
     },
-    "facing=east,lit=false,part=3": {
+    "facing=east,lit=false,part=3,working=false": {
       "model": "pivomod:block/kettle",
       "y": 90
     },
-    "facing=east,lit=true,part=0": {
+    "facing=east,lit=false,part=0,working=true": {
+      "model": "pivomod:block/kettle_active",
+      "y": 90
+    },
+    "facing=east,lit=false,part=1,working=true": {
+      "model": "pivomod:block/kettle_active",
+      "y": 90
+    },
+    "facing=east,lit=false,part=2,working=true": {
+      "model": "pivomod:block/kettle_active",
+      "y": 90
+    },
+    "facing=east,lit=false,part=3,working=true": {
+      "model": "pivomod:block/kettle_active",
+      "y": 90
+    },
+    "facing=east,lit=true,part=0,working=false": {
       "model": "pivomod:block/kettle_lit",
       "y": 90
     },
-    "facing=east,lit=true,part=1": {
+    "facing=east,lit=true,part=1,working=false": {
       "model": "pivomod:block/kettle_lit",
       "y": 90
     },
-    "facing=east,lit=true,part=2": {
+    "facing=east,lit=true,part=2,working=false": {
       "model": "pivomod:block/kettle_lit",
       "y": 90
     },
-    "facing=east,lit=true,part=3": {
+    "facing=east,lit=true,part=3,working=false": {
       "model": "pivomod:block/kettle_lit",
       "y": 90
     },
-    "facing=south,lit=false,part=0": {
+    "facing=east,lit=true,part=0,working=true": {
+      "model": "pivomod:block/kettle_lit",
+      "y": 90
+    },
+    "facing=east,lit=true,part=1,working=true": {
+      "model": "pivomod:block/kettle_lit",
+      "y": 90
+    },
+    "facing=east,lit=true,part=2,working=true": {
+      "model": "pivomod:block/kettle_lit",
+      "y": 90
+    },
+    "facing=east,lit=true,part=3,working=true": {
+      "model": "pivomod:block/kettle_lit",
+      "y": 90
+    },
+    "facing=south,lit=false,part=0,working=false": {
       "model": "pivomod:block/kettle",
       "y": 180
     },
-    "facing=south,lit=false,part=1": {
+    "facing=south,lit=false,part=1,working=false": {
       "model": "pivomod:block/kettle",
       "y": 180
     },
-    "facing=south,lit=false,part=2": {
+    "facing=south,lit=false,part=2,working=false": {
       "model": "pivomod:block/kettle",
       "y": 180
     },
-    "facing=south,lit=false,part=3": {
+    "facing=south,lit=false,part=3,working=false": {
       "model": "pivomod:block/kettle",
       "y": 180
     },
-    "facing=south,lit=true,part=0": {
+    "facing=south,lit=false,part=0,working=true": {
+      "model": "pivomod:block/kettle_active",
+      "y": 180
+    },
+    "facing=south,lit=false,part=1,working=true": {
+      "model": "pivomod:block/kettle_active",
+      "y": 180
+    },
+    "facing=south,lit=false,part=2,working=true": {
+      "model": "pivomod:block/kettle_active",
+      "y": 180
+    },
+    "facing=south,lit=false,part=3,working=true": {
+      "model": "pivomod:block/kettle_active",
+      "y": 180
+    },
+    "facing=south,lit=true,part=0,working=false": {
       "model": "pivomod:block/kettle_lit",
       "y": 180
     },
-    "facing=south,lit=true,part=1": {
+    "facing=south,lit=true,part=1,working=false": {
       "model": "pivomod:block/kettle_lit",
       "y": 180
     },
-    "facing=south,lit=true,part=2": {
+    "facing=south,lit=true,part=2,working=false": {
       "model": "pivomod:block/kettle_lit",
       "y": 180
     },
-    "facing=south,lit=true,part=3": {
+    "facing=south,lit=true,part=3,working=false": {
       "model": "pivomod:block/kettle_lit",
       "y": 180
     },
-    "facing=west,lit=false,part=0": {
+    "facing=south,lit=true,part=0,working=true": {
+      "model": "pivomod:block/kettle_lit",
+      "y": 180
+    },
+    "facing=south,lit=true,part=1,working=true": {
+      "model": "pivomod:block/kettle_lit",
+      "y": 180
+    },
+    "facing=south,lit=true,part=2,working=true": {
+      "model": "pivomod:block/kettle_lit",
+      "y": 180
+    },
+    "facing=south,lit=true,part=3,working=true": {
+      "model": "pivomod:block/kettle_lit",
+      "y": 180
+    },
+    "facing=west,lit=false,part=0,working=false": {
       "model": "pivomod:block/kettle",
       "y": 270
     },
-    "facing=west,lit=false,part=1": {
+    "facing=west,lit=false,part=1,working=false": {
       "model": "pivomod:block/kettle",
       "y": 270
     },
-    "facing=west,lit=false,part=2": {
+    "facing=west,lit=false,part=2,working=false": {
       "model": "pivomod:block/kettle",
       "y": 270
     },
-    "facing=west,lit=false,part=3": {
+    "facing=west,lit=false,part=3,working=false": {
       "model": "pivomod:block/kettle",
       "y": 270
     },
-    "facing=west,lit=true,part=0": {
+    "facing=west,lit=false,part=0,working=true": {
+      "model": "pivomod:block/kettle_active",
+      "y": 270
+    },
+    "facing=west,lit=false,part=1,working=true": {
+      "model": "pivomod:block/kettle_active",
+      "y": 270
+    },
+    "facing=west,lit=false,part=2,working=true": {
+      "model": "pivomod:block/kettle_active",
+      "y": 270
+    },
+    "facing=west,lit=false,part=3,working=true": {
+      "model": "pivomod:block/kettle_active",
+      "y": 270
+    },
+    "facing=west,lit=true,part=0,working=false": {
       "model": "pivomod:block/kettle_lit",
       "y": 270
     },
-    "facing=west,lit=true,part=1": {
+    "facing=west,lit=true,part=1,working=false": {
       "model": "pivomod:block/kettle_lit",
       "y": 270
     },
-    "facing=west,lit=true,part=2": {
+    "facing=west,lit=true,part=2,working=false": {
       "model": "pivomod:block/kettle_lit",
       "y": 270
     },
-    "facing=west,lit=true,part=3": {
+    "facing=west,lit=true,part=3,working=false": {
+      "model": "pivomod:block/kettle_lit",
+      "y": 270
+    },
+    "facing=west,lit=true,part=0,working=true": {
+      "model": "pivomod:block/kettle_lit",
+      "y": 270
+    },
+    "facing=west,lit=true,part=1,working=true": {
+      "model": "pivomod:block/kettle_lit",
+      "y": 270
+    },
+    "facing=west,lit=true,part=2,working=true": {
+      "model": "pivomod:block/kettle_lit",
+      "y": 270
+    },
+    "facing=west,lit=true,part=3,working=true": {
       "model": "pivomod:block/kettle_lit",
       "y": 270
     }

@@ -12,6 +12,7 @@ import com.pivomod.client.screen.KettleScreen;
 import com.pivomod.client.screen.MalthouseScreen;
 import com.pivomod.client.screen.MashTunScreen;
 import com.pivomod.client.screen.MillScreen;
+import com.pivomod.client.screen.RecipeTreeScreen;
 import com.pivomod.component.BeerData;
 import com.pivomod.component.GreenBeerData;
 import com.pivomod.component.HoppedWortData;
@@ -38,21 +39,31 @@ public final class ClientRegistration implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         KeyBindingHelper.registerKeyBinding(ClientKeys.TOGGLE_TUTORIAL);
+        KeyBindingHelper.registerKeyBinding(ClientKeys.RECIPE_TREE);
         HudRenderCallback.EVENT.register(new ThermometerLayer()::render);
         HudRenderCallback.EVENT.register(new TutorialHudLayer()::render);
         HudRenderCallback.EVENT.register(new ClockHudLayer()::render);
         ClientPlayNetworking.registerGlobalReceiver(TutorialProgressPayload.TYPE,
                 (packet, context) -> ClientTutorial.update(packet.mask(), packet.initial()));
-        ClientTickEvents.END_CLIENT_TICK.register(client -> ClientTutorialEvents.onClientTick());
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            ClientTutorialEvents.onClientTick();
+            while (ClientKeys.RECIPE_TREE.consumeClick()) {
+                if (client.screen instanceof RecipeTreeScreen tree) {
+                    tree.onClose();
+                } else if (client.screen == null && client.player != null) {
+                    client.setScreen(new RecipeTreeScreen());
+                }
+            }
+        });
         WorldRenderEvents.AFTER_TRANSLUCENT.register(ctx -> {
             var client = Minecraft.getInstance();
             if (client.player != null && !client.options.hideGui && ctx.matrixStack() != null)
                 TutorialTargets.render(client, ctx.matrixStack(), ctx.camera().getPosition());
         });
         BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.cutout(), ModBlocks.WILD_BARLEY, ModBlocks.WILD_HOPS,
-                ModBlocks.BARLEY_CROP, ModBlocks.HOP_CROP, ModBlocks.FERMENTER, ModBlocks.KETTLE,
-                ModBlocks.MALTHOUSE, ModBlocks.MILL, ModBlocks.BOTTLING_TABLE, ModBlocks.MASH_TUN,
-                ModBlocks.ORANGE_SAPLING);
+                ModBlocks.JUNIPER_BUSH, ModBlocks.BARLEY_CROP, ModBlocks.HOP_CROP, ModBlocks.FERMENTER,
+                ModBlocks.KETTLE, ModBlocks.MALTHOUSE, ModBlocks.MILL, ModBlocks.BOTTLING_TABLE,
+                ModBlocks.MASH_TUN, ModBlocks.ORANGE_SAPLING);
         BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.cutoutMipped(), ModBlocks.ORANGE_LEAVES);
         MenuScreens.register(ModMenus.MALTHOUSE, MalthouseScreen::new);
         MenuScreens.register(ModMenus.MILL, MillScreen::new);
