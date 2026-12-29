@@ -61,6 +61,7 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
             ambientTimer = 20;
         }
         tickMachine(level, pos, state);
+        setWorking(isActive());
         updateTicket(level);
     }
 
@@ -185,6 +186,20 @@ public abstract class MachineBlockEntity extends BlockEntity implements WorldlyC
         BlockState state = getBlockState();
         if (state.hasProperty(MachineBlock.LIT) && state.getValue(MachineBlock.LIT) != lit) {
             level.setBlock(worldPosition, state.setValue(MachineBlock.LIT, lit), Block.UPDATE_ALL);
+        }
+    }
+
+    /**
+     * Mirrors {@link #isActive()} into the block state so the in-world machine model can switch
+     * to its animated working variant while a process is running (and back to idle after).
+     */
+    protected void setWorking(boolean working) {
+        if (level == null || level.isClientSide) {
+            return;
+        }
+        BlockState state = getBlockState();
+        if (state.hasProperty(MachineBlock.WORKING) && state.getValue(MachineBlock.WORKING) != working) {
+            level.setBlock(worldPosition, state.setValue(MachineBlock.WORKING, working), Block.UPDATE_ALL);
         }
     }
 

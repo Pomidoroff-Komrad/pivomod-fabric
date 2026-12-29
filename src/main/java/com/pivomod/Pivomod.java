@@ -44,7 +44,7 @@ public class Pivomod implements ModInitializer {
         ModAttachments.register();
         ModCreativeTabs.register();
         ModNetwork.register();
-        for (String feature : new String[]{"wild_hops", "wild_barley", "orange_tree"}) {
+        for (String feature : new String[]{"wild_hops", "wild_barley", "juniper_bush", "orange_tree"}) {
             BiomeModifications.addFeature(BiomeSelectors.tag(TagKey.create(Registries.BIOME, id("has_" + feature))),
                     GenerationStep.Decoration.VEGETAL_DECORATION, ResourceKey.create(Registries.PLACED_FEATURE, id(feature)));
         }

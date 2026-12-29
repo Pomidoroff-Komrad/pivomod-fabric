@@ -24,7 +24,23 @@
           }
         ]
       }
+    },
+    "has_seeds": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "pivomod:hop_seeds"
+          }
+        ]
+      }
     }
   },
-  "parent": "pivomod:root"
+  "parent": "pivomod:root",
+  "requirements": [
+    [
+      "has_rhizome",
+      "has_seeds"
+    ]
+  ]
 }

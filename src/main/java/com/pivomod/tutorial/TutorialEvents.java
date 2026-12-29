@@ -1,5 +1,6 @@
 package com.pivomod.tutorial;
 
+import com.pivomod.Pivomod;
 import com.pivomod.drink.AlcoholState;
 import com.pivomod.network.TutorialProgressPayload;
 import com.pivomod.registry.ModAttachments;
@@ -11,6 +12,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.CropBlock;
@@ -55,12 +57,31 @@ public final class TutorialEvents {
     public static void onLogin(ServerPlayer player) {
         TutorialState state = player.getAttachedOrCreate(ModAttachments.TUTORIAL);
         boolean newBook = grantStarterBook(player, state);
+        unlockCraftingRecipes(player);
         advanceState(player, state);
         // The first packet of a session is silent: the client just adopts the current state.
         net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player, new TutorialProgressPayload(state.done, true));
         if (newBook && !state.replaying) {
             player.displayClientMessage(Component.translatable("message.pivomod.tutorial.welcome").withStyle(ChatFormatting.GOLD), false);
             player.displayClientMessage(Component.translatable("message.pivomod.tutorial.welcome2").withStyle(ChatFormatting.GRAY), false);
+        }
+    }
+
+    /**
+     * Makes every regular Pivomod crafting recipe known to the player, so the crafting
+     * table's recipe book shows them from the start (special component recipes are crafted
+     * manually or from the brewer's book/JEI).
+     */
+    private static void unlockCraftingRecipes(ServerPlayer player) {
+        if (player.server == null) {
+            return;
+        }
+        var ids = player.server.getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING).stream()
+                .filter(holder -> holder.id().getNamespace().equals(Pivomod.MOD_ID))
+                .map(holder -> holder.id())
+                .toList();
+        if (!ids.isEmpty()) {
+            player.awardRecipesByKey(ids);
         }
     }
 
@@ -358,13 +379,13 @@ public final class TutorialEvents {
      */
     private static final class Acquisition {
         static final Item[] ITEMS = {
-                ModItems.BARLEY_SEEDS, ModItems.HOPS, ModItems.HOP_RHIZOME,
+                ModItems.BARLEY_SEEDS, ModItems.HOPS, ModItems.HOP_RHIZOME, ModItems.HOP_SEEDS,
                 ModItems.MALT, ModItems.CRUSHED_MALT, ModItems.WORT_BUCKET,
                 ModItems.COOLED_WORT_BUCKET, ModItems.ALE_YEAST,
                 ModItems.GREEN_BEER_BUCKET, ModItems.BEER_BOTTLE, ModItems.BEER_GLASS
         };
         static final int[] BITS = {
-                TutorialSteps.FIND_BARLEY, TutorialSteps.FIND_HOPS, TutorialSteps.FIND_HOPS,
+                TutorialSteps.FIND_BARLEY, TutorialSteps.FIND_HOPS, TutorialSteps.FIND_HOPS, TutorialSteps.FIND_HOPS,
                 TutorialSteps.MAKE_MALT, TutorialSteps.CRUSH_MALT, TutorialSteps.MAKE_WORT,
                 TutorialSteps.BOIL_WORT, TutorialSteps.MAKE_YEAST,
                 TutorialSteps.FERMENT_BEER, TutorialSteps.BOTTLE_BEER, TutorialSteps.BOTTLE_BEER
@@ -382,7 +403,7 @@ public final class TutorialEvents {
                 ModItems.WORT_BUCKET, ModItems.SPENT_GRAIN, ModItems.COOLED_WORT_BUCKET,
                 ModItems.GREEN_BEER_BUCKET, ModItems.BEER_BOTTLE, ModItems.BEER_GLASS};
         static final Item[] HOPS_OR_LATER = {
-                ModItems.HOPS, ModItems.HOP_RHIZOME, ModItems.COOLED_WORT_BUCKET,
+                ModItems.HOPS, ModItems.HOP_RHIZOME, ModItems.HOP_SEEDS, ModItems.COOLED_WORT_BUCKET,
                 ModItems.GREEN_BEER_BUCKET, ModItems.BEER_BOTTLE, ModItems.BEER_GLASS};
         static final Item[] BARLEY_OR_LATER = {
                 ModItems.BARLEY, ModItems.MALT, ModItems.CRUSHED_MALT, ModItems.WORT_BUCKET,

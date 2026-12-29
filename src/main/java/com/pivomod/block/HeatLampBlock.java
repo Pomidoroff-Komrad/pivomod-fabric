@@ -43,14 +43,43 @@ public class HeatLampBlock extends Block {
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
     public static final MapCodec<HeatLampBlock> CODEC = simpleCodec(HeatLampBlock::new);
 
-    // The fixture is 14 model units deep from its mounting plate to the lens, with an
-    // 8x8 cross-section around the block centre (see models/block/heat_lamp.json).
-    private static final VoxelShape SHAPE_UP = Shapes.box(4.0 / 16.0, 0.0, 4.0 / 16.0, 12.0 / 16.0, 14.0 / 16.0, 12.0 / 16.0);
-    private static final VoxelShape SHAPE_DOWN = Shapes.box(4.0 / 16.0, 2.0 / 16.0, 4.0 / 16.0, 12.0 / 16.0, 1.0, 12.0 / 16.0);
-    private static final VoxelShape SHAPE_NORTH = Shapes.box(4.0 / 16.0, 4.0 / 16.0, 2.0 / 16.0, 12.0 / 16.0, 12.0 / 16.0, 1.0);
-    private static final VoxelShape SHAPE_SOUTH = Shapes.box(4.0 / 16.0, 4.0 / 16.0, 0.0, 12.0 / 16.0, 12.0 / 16.0, 14.0 / 16.0);
-    private static final VoxelShape SHAPE_EAST = Shapes.box(0.0, 4.0 / 16.0, 4.0 / 16.0, 14.0 / 16.0, 12.0 / 16.0, 12.0 / 16.0);
-    private static final VoxelShape SHAPE_WEST = Shapes.box(2.0 / 16.0, 4.0 / 16.0, 4.0 / 16.0, 1.0, 12.0 / 16.0, 12.0 / 16.0);
+    // Grow-light bar (see models/block/heat_lamp.json): a ballast box on the mounting
+    // surface, two thin hangers, collars and a long magenta LED tube with end caps.
+    // The default model points UP (support below), with the tube centered at y=8.
+    private static final VoxelShape SHAPE_UP = Shapes.or(
+            lampBox(4, 0, 6, 12, 2, 10),
+            lampBox(4.5, 2, 7.5, 5.5, 6.7, 8.5),
+            lampBox(10.5, 2, 7.5, 11.5, 6.7, 8.5),
+            lampBox(0.5, 6.5, 6.5, 15.5, 9.5, 9.5));
+    private static final VoxelShape SHAPE_DOWN = Shapes.or(
+            lampBox(4, 14, 6, 12, 16, 10),
+            lampBox(4.5, 9.3, 7.5, 5.5, 14, 8.5),
+            lampBox(10.5, 9.3, 7.5, 11.5, 14, 8.5),
+            lampBox(0.5, 6.5, 6.5, 15.5, 9.5, 9.5));
+    private static final VoxelShape SHAPE_NORTH = Shapes.or(
+            lampBox(4, 6, 14, 12, 10, 16),
+            lampBox(4.5, 7.5, 9.3, 5.5, 8.5, 14),
+            lampBox(10.5, 7.5, 9.3, 11.5, 8.5, 14),
+            lampBox(0.5, 6.5, 6.5, 15.5, 9.5, 9.5));
+    private static final VoxelShape SHAPE_SOUTH = Shapes.or(
+            lampBox(4, 6, 0, 12, 10, 2),
+            lampBox(4.5, 7.5, 2, 5.5, 8.5, 6.7),
+            lampBox(10.5, 7.5, 2, 11.5, 8.5, 6.7),
+            lampBox(0.5, 6.5, 6.5, 15.5, 9.5, 9.5));
+    private static final VoxelShape SHAPE_EAST = Shapes.or(
+            lampBox(0, 6, 4, 2, 10, 12),
+            lampBox(2, 7.5, 4.5, 6.7, 8.5, 5.5),
+            lampBox(2, 7.5, 10.5, 6.7, 8.5, 11.5),
+            lampBox(6.5, 6.5, 0.5, 9.5, 9.5, 15.5));
+    private static final VoxelShape SHAPE_WEST = Shapes.or(
+            lampBox(14, 6, 4, 16, 10, 12),
+            lampBox(9.3, 7.5, 4.5, 14, 8.5, 5.5),
+            lampBox(9.3, 7.5, 10.5, 14, 8.5, 11.5),
+            lampBox(6.5, 6.5, 0.5, 9.5, 9.5, 15.5));
+
+    private static VoxelShape lampBox(double x1, double y1, double z1, double x2, double y2, double z2) {
+        return Shapes.box(x1 / 16.0, y1 / 16.0, z1 / 16.0, x2 / 16.0, y2 / 16.0, z2 / 16.0);
+    }
 
     public HeatLampBlock(Properties properties) {
         super(properties);

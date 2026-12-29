@@ -10,6 +10,10 @@ public final class ClientKeys {
     public static final KeyMapping TOGGLE_TUTORIAL = new KeyMapping(
             "key.pivomod.tutorial", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, "key.categories.pivomod");
 
+    /** Opens the separate recipe-tree screen. */
+    public static final KeyMapping RECIPE_TREE = new KeyMapping(
+            "key.pivomod.recipe_tree", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, "key.categories.pivomod");
+
     private ClientKeys() {
     }
 

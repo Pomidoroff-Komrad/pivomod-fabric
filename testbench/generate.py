@@ -313,6 +313,7 @@ chest(-4, 2, [
     ("pivomod:orange_sapling", 2),
     ("pivomod:barley_seeds", 8),
     ("pivomod:hop_rhizome", 4),
+    ("pivomod:hop_seeds", 16),
     ("minecraft:bone_meal", 16),
     ("pivomod:empty_bottle", 8),
     ("pivomod:empty_glass", 4),
@@ -401,28 +402,46 @@ for lx, lz in [(-30, 21), (-25, 21), (-22, 21), (-17, 21)]:
     c(f"setblock {lx} -57 {lz} pivomod:heat_lamp[facing=down]")
 sign(-24, 16, Y, 8, ["ТЕПЛИЦА", "Грядки ячменя и хмеля", "Лампы: рост x2-x3, качество", "Крыша: рост зимой"])
 
-# orchard: orange trees
-def orange_tree(cx, cz):
+# orchard: orange trees with the same rounded layered crown as OrangeTreeFeature
+def orange_tree(cx, cz, variant=0):
     for y in range(Y, Y + 5):
         c(f"setblock {cx} {y} {cz} pivomod:orange_log[axis=y]")
-    # leaf layers around the top of the trunk
-    layers = {
-        -2: [(dx, dz) for dx in (-1, 0, 1) for dz in (-1, 0, 1)],
-        -1: [(dx, dz) for dx in range(-2, 3) for dz in range(-2, 3) if not (abs(dx) == 2 and abs(dz) == 2)],
-        0: [(dx, dz) for dx in range(-2, 3) for dz in range(-2, 3) if not (abs(dx) == 2 and abs(dz) == 2)],
-        1: [(dx, dz) for dx in (-1, 0, 1) for dz in (-1, 0, 1)],
-        2: [(0, 0)],
-    }
-    for dy, cells in layers.items():
-        y = Y + 5 + dy
-        for dx, dz in cells:
-            if dx == 0 and dz == 0 and dy < 0:
-                continue
-            c(f"setblock {cx+dx} {y} {cz+dz} pivomod:orange_leaves[persistent=true]")
+    top = Y + 4
 
-for cx, cz in [(12, 20), (19, 20), (26, 20), (15, 25), (22, 25)]:
-    orange_tree(cx, cz)
+    def leaf(dx, y, dz):
+        c(f"setblock {cx+dx} {y} {cz+dz} pivomod:orange_leaves[persistent=true]")
+
+    # wide rounded crown: three 5x5 layers with clipped corners and a few loose edge leaves
+    for layer_dy in (-2, -1, 0):
+        y = top + layer_dy
+        for dx in range(-2, 3):
+            for dz in range(-2, 3):
+                if dx == 0 and dz == 0 and y <= top:
+                    continue
+                if abs(dx) == 2 and abs(dz) == 2:
+                    continue
+                if (abs(dx) == 2 or abs(dz) == 2) and ((dx * 3 + dz * 5 + layer_dy * 7 + variant * 11) % 13 == 0):
+                    continue
+                leaf(dx, y, dz)
+    # 3x3 upper layer with clipped corners
+    for dx in range(-1, 2):
+        for dz in range(-1, 2):
+            if abs(dx) == 1 and abs(dz) == 1 and (dx + dz + variant) % 2 == 0:
+                continue
+            leaf(dx, top + 1, dz)
+    # rounded cap: plus shape plus one diagonal on even variants
+    for dx, dz in [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)]:
+        leaf(dx, top + 2, dz)
+    if variant % 2 == 0:
+        dx, dz = [(1, 1), (-1, -1), (1, -1), (-1, 1)][variant % 4]
+        leaf(dx, top + 2, dz)
+
+for i, (cx, cz) in enumerate([(12, 20), (19, 20), (26, 20), (15, 25), (22, 25)]):
+    orange_tree(cx, cz, i)
 c(f"setblock 30 {Y} 25 pivomod:orange_sapling")
+# juniper bushes east of the orchard: right-click to pick berries, they regrow over time
+for bx, bz in [(34, 19), (34, 22), (34, 25)]:
+    c(f"setblock {bx} {Y} {bz} pivomod:juniper_bush[berries=true]")
 sign(18, 16, Y, 8, ["АПЕЛЬСИНОВАЯ РОЩА", "Ломайте листву:", "апельсины и саженцы", "5 апельсинов + бутылка"])
 # spare heat lamps on the south path: two standing on the ground, one on a wall, one
 # hanging from a ceiling block, so all mounting orientations can be tried right away

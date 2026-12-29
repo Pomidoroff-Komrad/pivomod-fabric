@@ -1,6 +1,7 @@
 package com.pivomod.client.screen;
 
 import com.pivomod.Pivomod;
+import com.pivomod.client.MachineFx;
 import com.pivomod.machine.MachineMenu;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -147,33 +148,91 @@ public abstract class MachineScreen<M extends MachineMenu> extends AbstractConta
     /** Draws machine-specific widgets; coordinates inside are relative to (leftPos, topPos). */
     protected abstract void renderMachine(GuiGraphics graphics, float partialTick, int mouseX, int mouseY);
 
-    /** Draws the filled part of the 24x16 progress arrow (permille 0..1000). */
+    /** Draws the filled part of the 24x16 progress arrow (permille 0..1000) with flowing grains. */
     protected void drawArrow(GuiGraphics graphics, int x, int y, int permille) {
         int width = Mth.clamp(permille, 0, 1000) * 24 / 1000;
         if (width > 0) {
-            graphics.blit(ARROW, leftPos + x, topPos + y, 0, 0, width, 16, 24, 16);
+            int ax = leftPos + x;
+            int ay = topPos + y;
+            graphics.blit(ARROW, ax, ay, 0, 0, width, 16, 24, 16);
+            if (width > 5) {
+                double t = MachineFx.time();
+                for (int i = 0; i < 3; i++) {
+                    double phase = (t * 0.75 + i / 3.0) % 1.0;
+                    if (phase < 0.0) {
+                        phase += 1.0;
+                    }
+                    int dx = 1 + (int) Math.round(phase * Math.max(1, width - 5));
+                    int dy = 7 + (int) Math.round(Math.sin(t * 5.8 + i * 2.1) * 1.6);
+                    double fade = Math.sin(phase * Math.PI);
+                    int alpha = (int) Math.round(70 + 170 * fade);
+                    int color = MachineFx.argb(alpha, 0xF6C85E);
+                    graphics.fill(ax + dx, ay + dy, ax + dx + 2, ay + dy + 2, color);
+                    graphics.fill(ax + dx, ay + dy, ax + dx + 1, ay + dy + 1, MachineFx.argb(alpha, 0xFFF2C4));
+                }
+            }
         }
     }
 
-    /** Draws a slim rounded progress bar with a copper frame (permille 0..1000). */
+    /** Draws a slim rounded progress bar with a copper frame (permille 0..1000) and a live sheen. */
     protected void drawProgressBar(GuiGraphics graphics, int x, int y, int width, int height, int permille, int fillColor) {
         int p = Mth.clamp(permille, 0, 1000);
-        graphics.fill(leftPos + x - 1, topPos + y - 1, leftPos + x + width + 1, topPos + y + height + 1, 0xFF5B3A1B);
-        graphics.fill(leftPos + x, topPos + y, leftPos + x + width, topPos + y + height, 0xFFD8C5A3);
+        int bx = leftPos + x;
+        int by = topPos + y;
+        graphics.fill(bx - 1, by - 1, bx + width + 1, by + height + 1, 0xFF5B3A1B);
+        graphics.fill(bx, by, bx + width, by + height, 0xFFD8C5A3);
         int filled = p * width / 1000;
         if (filled > 0) {
-            graphics.fill(leftPos + x, topPos + y, leftPos + x + filled, topPos + y + height, 0xFF000000 | fillColor);
-            graphics.fill(leftPos + x, topPos + y, leftPos + x + filled, topPos + y + 1, 0x55FFFFFF);
+            graphics.fill(bx, by, bx + filled, by + height, 0xFF000000 | fillColor);
+            graphics.fill(bx, by, bx + filled, by + 1, 0x55FFFFFF);
+            double t = MachineFx.time();
+            int sweep = bx + (int) Math.round((t * 24.0) % (filled + 18)) - 9;
+            int s1 = Math.max(bx, sweep);
+            int s2 = Math.min(bx + filled, sweep + 7);
+            if (s2 > s1) {
+                graphics.fill(s1, by, s2, by + height, 0x38FFFFFF);
+            }
+            if (height >= 5 && filled > 5) {
+                for (int i = 0; i < Math.min(7, filled / 14 + 1); i++) {
+                    double phase = (t * 0.55 + i * 0.19) % 1.0;
+                    if (phase < 0.0) {
+                        phase += 1.0;
+                    }
+                    int px = bx + 2 + (int) Math.round((filled - 4) * ((i * 0.37 + 0.11) % 1.0));
+                    int py = by + height - 1 - (int) Math.round(phase * (height - 2));
+                    graphics.fill(px, py, px + 1, py + 1, 0x88FFF4D6);
+                }
+            }
         }
     }
 
-    /** Draws the burning flame (14x14) scaled by remaining fuel. */
+    /** Draws the burning flame (14x14) scaled by remaining fuel, with a pulsing glow and embers. */
     protected void drawFlame(GuiGraphics graphics, int x, int y, int burnTime, int burnTimeTotal) {
         if (burnTime <= 0 || burnTimeTotal <= 0) {
             return;
         }
-        int height = Mth.clamp(burnTime * 14 / burnTimeTotal, 1, 14);
-        graphics.blit(FLAME, leftPos + x, topPos + y + 14 - height, 0, 14 - height, 14, height, 14, 14);
+        double t = MachineFx.time();
+        int fx = leftPos + x;
+        int fy = topPos + y;
+        int flicker = (int) Math.round(Math.sin(t * 12.0 + x * 0.7) * 1.4);
+        int height = Mth.clamp(burnTime * 14 / burnTimeTotal + flicker, 1, 14);
+        int pulse = 46 + (int) Math.round(22 * (0.5 + 0.5 * Math.sin(t * 8.5 + x * 0.3)));
+        MachineFx.ellipse(graphics, fx + 7, fy + 9, 10, 8, MachineFx.argb(pulse, 0xFF7A22));
+        MachineFx.ellipse(graphics, fx + 7, fy + 10, 7, 5, MachineFx.argb(pulse / 2, 0xFFC844));
+        graphics.blit(FLAME, fx, fy + 14 - height, 0, 14 - height, 14, height, 14, 14);
+        for (int i = 0; i < 5; i++) {
+            double phase = (t * (0.85 + i * 0.07) + i * 0.213) % 1.0;
+            if (phase < 0.0) {
+                phase += 1.0;
+            }
+            int px = fx + 4 + (i * 3) % 7 + (int) Math.round(Math.sin(t * 4.0 + i * 1.7) * 2.0);
+            int py = fy + 12 - (int) Math.round(phase * 17.0);
+            int alpha = (int) Math.round(220 * Math.sin(phase * Math.PI));
+            if (alpha > 12) {
+                graphics.fill(px, py, px + 1, py + 2, MachineFx.argb(alpha, 0xFFB23E));
+                graphics.fill(px, py, px + 1, py + 1, MachineFx.argb(alpha, 0xFFF2B0));
+            }
+        }
     }
 
     protected void drawStatus(GuiGraphics graphics, Component label, int permille) {

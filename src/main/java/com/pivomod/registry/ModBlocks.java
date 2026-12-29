@@ -6,6 +6,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import com.pivomod.block.BarleyCropBlock;
 import com.pivomod.block.HeatLampBlock;
 import com.pivomod.block.HopCropBlock;
+import com.pivomod.block.JuniperBushBlock;
 import com.pivomod.block.OrangeSaplingBlock;
 import com.pivomod.block.WildPlantBlock;
 import com.pivomod.machine.bottling.BottlingTableBlock;
@@ -56,10 +57,10 @@ public final class ModBlocks {
             new BarleyCropBlock(BlockBehaviour.Properties.of().mapColor(MapColor.PLANT).noCollission().randomTicks().instabreak().sound(SoundType.CROP).pushReaction(PushReaction.DESTROY)));
 
     // Heat lamp: full light, local warmth and a growth speed / quality bonus for crops nearby;
-    // mounts on a floor, ceiling or wall like a fixture.
+    // a magenta LED grow-light bar that mounts on a floor, ceiling or wall like a fixture.
     public static final HeatLampBlock HEAT_LAMP = Registry.register(BuiltInRegistries.BLOCK, Pivomod.id("heat_lamp"),
-            new HeatLampBlock(BlockBehaviour.Properties.of().mapColor(MapColor.GOLD)
-                    .strength(1.5F, 3.0F).sound(SoundType.GLASS).noOcclusion()
+            new HeatLampBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL)
+                    .strength(1.5F, 3.0F).sound(SoundType.METAL).noOcclusion()
                     .lightLevel(state -> HeatLampBlock.LIGHT_LEVEL)));
 
     // Wild plants (no block items: drop rhizome/seeds)
@@ -68,6 +69,10 @@ public final class ModBlocks {
 
     public static final WildPlantBlock WILD_BARLEY = Registry.register(BuiltInRegistries.BLOCK, Pivomod.id("wild_barley"),
             new WildPlantBlock(BlockBehaviour.Properties.of().mapColor(MapColor.PLANT).noCollission().instabreak().sound(SoundType.GRASS).offsetType(BlockBehaviour.OffsetType.XZ).pushReaction(PushReaction.DESTROY)));
+
+    // Juniper bush: right-click to pick berries, regrows and reacts to bone meal
+    public static final JuniperBushBlock JUNIPER_BUSH = Registry.register(BuiltInRegistries.BLOCK, Pivomod.id("juniper_bush"),
+            new JuniperBushBlock(BlockBehaviour.Properties.of().mapColor(MapColor.PLANT).noCollission().randomTicks().instabreak().sound(SoundType.GRASS).pushReaction(PushReaction.DESTROY)));
 
     // Orange tree: naturally generated in temperate biomes, grows from saplings
     public static final RotatedPillarBlock ORANGE_LOG = Registry.register(BuiltInRegistries.BLOCK, Pivomod.id("orange_log"),

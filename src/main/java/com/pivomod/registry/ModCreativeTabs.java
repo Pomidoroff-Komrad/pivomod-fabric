@@ -29,6 +29,7 @@ public final class ModCreativeTabs {
                 // Raw materials and containers
                 output.accept(ModItems.HOPS);
                 output.accept(ModItems.HOP_RHIZOME);
+                output.accept(ModItems.HOP_SEEDS);
                 output.accept(ModItems.BARLEY);
                 output.accept(ModItems.BARLEY_SEEDS);
                 output.accept(ModItems.ORANGE);

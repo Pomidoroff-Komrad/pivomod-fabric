@@ -45,7 +45,10 @@ import java.util.List;
  */
 public abstract class MachineBlock extends BaseEntityBlock {
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
+    /** Burning/fire state (heater running); drives the furnace fire animations. */
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
+    /** Process state: true while the machine is carrying out a recipe, even without fire. */
+    public static final BooleanProperty WORKING = BooleanProperty.create("working");
     /** 0 = controller, 1..3 = other footprint cells (machine-specific order). */
     public static final IntegerProperty PART = IntegerProperty.create("part", 0, 3);
     public static final int MAX_PARTS = 4;
@@ -57,12 +60,13 @@ public abstract class MachineBlock extends BaseEntityBlock {
         this.registerDefaultState(this.stateDefinition.any()
                 .setValue(FACING, Direction.NORTH)
                 .setValue(LIT, false)
+                .setValue(WORKING, false)
                 .setValue(PART, 0));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, LIT, PART);
+        builder.add(FACING, LIT, WORKING, PART);
     }
 
     // ------------------------------------------------------------------ multiblock footprint
@@ -164,7 +168,8 @@ public abstract class MachineBlock extends BaseEntityBlock {
             if (existing.getBlock() == this || !(existing.isAir() || existing.canBeReplaced())) {
                 continue;
             }
-            level.setBlock(partPos, controllerState.setValue(PART, i).setValue(LIT, false), Block.UPDATE_ALL);
+            level.setBlock(partPos, controllerState.setValue(PART, i).setValue(LIT, false)
+                    .setValue(WORKING, false), Block.UPDATE_ALL);
         }
     }
 

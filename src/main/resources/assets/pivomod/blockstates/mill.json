@@ -1,123 +1,243 @@
 {
   "variants": {
-    "facing=north,lit=false,part=0": {
+    "facing=north,lit=false,part=0,working=false": {
       "model": "pivomod:block/mill"
     },
-    "facing=north,lit=false,part=1": {
+    "facing=north,lit=false,part=1,working=false": {
       "model": "pivomod:block/mill"
     },
-    "facing=north,lit=true,part=0": {
+    "facing=north,lit=false,part=2,working=false": {
       "model": "pivomod:block/mill"
     },
-    "facing=north,lit=true,part=1": {
+    "facing=north,lit=false,part=3,working=false": {
       "model": "pivomod:block/mill"
     },
-    "facing=east,lit=false,part=0": {
+    "facing=north,lit=false,part=0,working=true": {
+      "model": "pivomod:block/mill_active"
+    },
+    "facing=north,lit=false,part=1,working=true": {
+      "model": "pivomod:block/mill_active"
+    },
+    "facing=north,lit=false,part=2,working=true": {
+      "model": "pivomod:block/mill_active"
+    },
+    "facing=north,lit=false,part=3,working=true": {
+      "model": "pivomod:block/mill_active"
+    },
+    "facing=north,lit=true,part=0,working=false": {
+      "model": "pivomod:block/mill"
+    },
+    "facing=north,lit=true,part=1,working=false": {
+      "model": "pivomod:block/mill"
+    },
+    "facing=north,lit=true,part=2,working=false": {
+      "model": "pivomod:block/mill"
+    },
+    "facing=north,lit=true,part=3,working=false": {
+      "model": "pivomod:block/mill"
+    },
+    "facing=north,lit=true,part=0,working=true": {
+      "model": "pivomod:block/mill_active"
+    },
+    "facing=north,lit=true,part=1,working=true": {
+      "model": "pivomod:block/mill_active"
+    },
+    "facing=north,lit=true,part=2,working=true": {
+      "model": "pivomod:block/mill_active"
+    },
+    "facing=north,lit=true,part=3,working=true": {
+      "model": "pivomod:block/mill_active"
+    },
+    "facing=east,lit=false,part=0,working=false": {
       "model": "pivomod:block/mill",
       "y": 90
     },
-    "facing=east,lit=false,part=1": {
+    "facing=east,lit=false,part=1,working=false": {
       "model": "pivomod:block/mill",
       "y": 90
     },
-    "facing=east,lit=true,part=0": {
+    "facing=east,lit=false,part=2,working=false": {
       "model": "pivomod:block/mill",
       "y": 90
     },
-    "facing=east,lit=true,part=1": {
+    "facing=east,lit=false,part=3,working=false": {
       "model": "pivomod:block/mill",
       "y": 90
     },
-    "facing=south,lit=false,part=0": {
+    "facing=east,lit=false,part=0,working=true": {
+      "model": "pivomod:block/mill_active",
+      "y": 90
+    },
+    "facing=east,lit=false,part=1,working=true": {
+      "model": "pivomod:block/mill_active",
+      "y": 90
+    },
+    "facing=east,lit=false,part=2,working=true": {
+      "model": "pivomod:block/mill_active",
+      "y": 90
+    },
+    "facing=east,lit=false,part=3,working=true": {
+      "model": "pivomod:block/mill_active",
+      "y": 90
+    },
+    "facing=east,lit=true,part=0,working=false": {
+      "model": "pivomod:block/mill",
+      "y": 90
+    },
+    "facing=east,lit=true,part=1,working=false": {
+      "model": "pivomod:block/mill",
+      "y": 90
+    },
+    "facing=east,lit=true,part=2,working=false": {
+      "model": "pivomod:block/mill",
+      "y": 90
+    },
+    "facing=east,lit=true,part=3,working=false": {
+      "model": "pivomod:block/mill",
+      "y": 90
+    },
+    "facing=east,lit=true,part=0,working=true": {
+      "model": "pivomod:block/mill_active",
+      "y": 90
+    },
+    "facing=east,lit=true,part=1,working=true": {
+      "model": "pivomod:block/mill_active",
+      "y": 90
+    },
+    "facing=east,lit=true,part=2,working=true": {
+      "model": "pivomod:block/mill_active",
+      "y": 90
+    },
+    "facing=east,lit=true,part=3,working=true": {
+      "model": "pivomod:block/mill_active",
+      "y": 90
+    },
+    "facing=south,lit=false,part=0,working=false": {
       "model": "pivomod:block/mill",
       "y": 180
     },
-    "facing=south,lit=false,part=1": {
+    "facing=south,lit=false,part=1,working=false": {
       "model": "pivomod:block/mill",
       "y": 180
     },
-    "facing=south,lit=true,part=0": {
+    "facing=south,lit=false,part=2,working=false": {
       "model": "pivomod:block/mill",
       "y": 180
     },
-    "facing=south,lit=true,part=1": {
+    "facing=south,lit=false,part=3,working=false": {
       "model": "pivomod:block/mill",
       "y": 180
     },
-    "facing=west,lit=false,part=0": {
+    "facing=south,lit=false,part=0,working=true": {
+      "model": "pivomod:block/mill_active",
+      "y": 180
+    },
+    "facing=south,lit=false,part=1,working=true": {
+      "model": "pivomod:block/mill_active",
+      "y": 180
+    },
+    "facing=south,lit=false,part=2,working=true": {
+      "model": "pivomod:block/mill_active",
+      "y": 180
+    },
+    "facing=south,lit=false,part=3,working=true": {
+      "model": "pivomod:block/mill_active",
+      "y": 180
+    },
+    "facing=south,lit=true,part=0,working=false": {
+      "model": "pivomod:block/mill",
+      "y": 180
+    },
+    "facing=south,lit=true,part=1,working=false": {
+      "model": "pivomod:block/mill",
+      "y": 180
+    },
+    "facing=south,lit=true,part=2,working=false": {
+      "model": "pivomod:block/mill",
+      "y": 180
+    },
+    "facing=south,lit=true,part=3,working=false": {
+      "model": "pivomod:block/mill",
+      "y": 180
+    },
+    "facing=south,lit=true,part=0,working=true": {
+      "model": "pivomod:block/mill_active",
+      "y": 180
+    },
+    "facing=south,lit=true,part=1,working=true": {
+      "model": "pivomod:block/mill_active",
+      "y": 180
+    },
+    "facing=south,lit=true,part=2,working=true": {
+      "model": "pivomod:block/mill_active",
+      "y": 180
+    },
+    "facing=south,lit=true,part=3,working=true": {
+      "model": "pivomod:block/mill_active",
+      "y": 180
+    },
+    "facing=west,lit=false,part=0,working=false": {
       "model": "pivomod:block/mill",
       "y": 270
     },
-    "facing=west,lit=false,part=1": {
+    "facing=west,lit=false,part=1,working=false": {
       "model": "pivomod:block/mill",
       "y": 270
     },
-    "facing=west,lit=true,part=0": {
+    "facing=west,lit=false,part=2,working=false": {
       "model": "pivomod:block/mill",
       "y": 270
     },
-    "facing=west,lit=true,part=1": {
+    "facing=west,lit=false,part=3,working=false": {
       "model": "pivomod:block/mill",
       "y": 270
     },
-    "facing=north,lit=false,part=2": {
-      "model": "pivomod:block/mill"
+    "facing=west,lit=false,part=0,working=true": {
+      "model": "pivomod:block/mill_active",
+      "y": 270
     },
-    "facing=north,lit=false,part=3": {
-      "model": "pivomod:block/mill"
+    "facing=west,lit=false,part=1,working=true": {
+      "model": "pivomod:block/mill_active",
+      "y": 270
     },
-    "facing=north,lit=true,part=2": {
-      "model": "pivomod:block/mill"
+    "facing=west,lit=false,part=2,working=true": {
+      "model": "pivomod:block/mill_active",
+      "y": 270
     },
-    "facing=north,lit=true,part=3": {
-      "model": "pivomod:block/mill"
+    "facing=west,lit=false,part=3,working=true": {
+      "model": "pivomod:block/mill_active",
+      "y": 270
     },
-    "facing=east,lit=false,part=2": {
-      "model": "pivomod:block/mill",
-      "y": 90
-    },
-    "facing=east,lit=false,part=3": {
-      "model": "pivomod:block/mill",
-      "y": 90
-    },
-    "facing=east,lit=true,part=2": {
-      "model": "pivomod:block/mill",
-      "y": 90
-    },
-    "facing=east,lit=true,part=3": {
-      "model": "pivomod:block/mill",
-      "y": 90
-    },
-    "facing=south,lit=false,part=2": {
-      "model": "pivomod:block/mill",
-      "y": 180
-    },
-    "facing=south,lit=false,part=3": {
-      "model": "pivomod:block/mill",
-      "y": 180
-    },
-    "facing=south,lit=true,part=2": {
-      "model": "pivomod:block/mill",
-      "y": 180
-    },
-    "facing=south,lit=true,part=3": {
-      "model": "pivomod:block/mill",
-      "y": 180
-    },
-    "facing=west,lit=false,part=2": {
+    "facing=west,lit=true,part=0,working=false": {
       "model": "pivomod:block/mill",
       "y": 270
     },
-    "facing=west,lit=false,part=3": {
+    "facing=west,lit=true,part=1,working=false": {
       "model": "pivomod:block/mill",
       "y": 270
     },
-    "facing=west,lit=true,part=2": {
+    "facing=west,lit=true,part=2,working=false": {
       "model": "pivomod:block/mill",
       "y": 270
     },
-    "facing=west,lit=true,part=3": {
+    "facing=west,lit=true,part=3,working=false": {
       "model": "pivomod:block/mill",
+      "y": 270
+    },
+    "facing=west,lit=true,part=0,working=true": {
+      "model": "pivomod:block/mill_active",
+      "y": 270
+    },
+    "facing=west,lit=true,part=1,working=true": {
+      "model": "pivomod:block/mill_active",
+      "y": 270
+    },
+    "facing=west,lit=true,part=2,working=true": {
+      "model": "pivomod:block/mill_active",
+      "y": 270
+    },
+    "facing=west,lit=true,part=3,working=true": {
+      "model": "pivomod:block/mill_active",
       "y": 270
     }
   }

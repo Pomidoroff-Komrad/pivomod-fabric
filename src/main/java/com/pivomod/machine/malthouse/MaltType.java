@@ -10,9 +10,9 @@ import org.jetbrains.annotations.Nullable;
 
 /** Kiln mode of the malthouse: drying temperature, duration and the malt it produces. */
 public enum MaltType {
-    PALE("pale", 55.0F, 85.0F, 72.0F, 2400, 0xD9A441),
-    DARK("dark", 86.0F, 100.0F, 93.0F, 3000, 0x9A5A24),
-    ROASTED("roasted", 101.0F, 120.0F, 110.0F, 3600, 0x3D2418);
+    PALE("pale", 55.0F, 85.0F, 72.0F, 1200, 0xD9A441),
+    DARK("dark", 86.0F, 100.0F, 93.0F, 1500, 0x9A5A24),
+    ROASTED("roasted", 101.0F, 120.0F, 110.0F, 1800, 0x3D2418);
 
     public final String key;
     public final float minTemp;

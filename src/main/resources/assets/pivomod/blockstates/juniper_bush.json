@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "berries=true": {
+      "model": "pivomod:block/juniper_bush"
+    },
+    "berries=false": {
+      "model": "pivomod:block/juniper_bush_empty"
+    }
+  }
+}

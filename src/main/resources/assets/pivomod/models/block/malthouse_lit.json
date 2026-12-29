@@ -5,7 +5,7 @@
     "brick": "pivomod:block/brick_red",
     "stone": "pivomod:block/stone_bricks",
     "slate": "pivomod:block/roof_slate",
-    "louver": "pivomod:block/louver",
+    "louver": "pivomod:block/louver_active",
     "timber": "pivomod:block/timber",
     "iron": "pivomod:block/iron",
     "brass": "pivomod:block/brass",

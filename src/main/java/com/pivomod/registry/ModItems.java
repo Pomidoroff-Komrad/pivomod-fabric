@@ -46,6 +46,8 @@ public final class ModItems {
     public static final Item HOPS = Registry.register(BuiltInRegistries.ITEM, Pivomod.id("hops"), new Item(new Item.Properties()));
     public static final ItemNameBlockItem HOP_RHIZOME = Registry.register(BuiltInRegistries.ITEM, Pivomod.id("hop_rhizome"),
             new ItemNameBlockItem(ModBlocks.HOP_CROP, new Item.Properties()));
+    public static final ItemNameBlockItem HOP_SEEDS = Registry.register(BuiltInRegistries.ITEM, Pivomod.id("hop_seeds"),
+            new ItemNameBlockItem(ModBlocks.HOP_CROP, new Item.Properties()));
     public static final Item BARLEY = Registry.register(BuiltInRegistries.ITEM, Pivomod.id("barley"), new Item(new Item.Properties()));
     public static final ItemNameBlockItem BARLEY_SEEDS = Registry.register(BuiltInRegistries.ITEM, Pivomod.id("barley_seeds"),
             new ItemNameBlockItem(ModBlocks.BARLEY_CROP, new Item.Properties()));
